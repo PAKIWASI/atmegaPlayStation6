@@ -5,6 +5,7 @@
 #define COMMON_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 // i dont wanna write this long ass type!
 
@@ -13,6 +14,7 @@ typedef uint8_t u8;
 typedef uint16_t u16;
 
 typedef uint32_t u32;
+
 
 
 // atmega328p is 16Mhz

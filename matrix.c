@@ -106,7 +106,7 @@ void matrix_fill(void)
   x / 8 tells us which module we are reffering to, and y is simply the row
   fb[y][x/8] points to the byte that contains the bit we want to set and mask sets that bit
 */
-void matrix_set(u8 x, u8 y, u8 on)
+void matrix_set(u8 x, u8 y, bool on)
 {
     if (OUT_OF_BOUNDS(x, y)) {
         return; // clip x, y
@@ -162,3 +162,5 @@ void matrix_flush(void)
     }
     dirty = 0;
 }
+
+

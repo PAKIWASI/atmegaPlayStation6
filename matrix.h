@@ -44,14 +44,14 @@
 
 // set up SPI and the chips (brightness, masked to 0..15)
 void matrix_init(u8 intensity);
-// change intensity (brightness) later. 0-15
+// change intensity (brightness) . 0-15
 void matrix_set_intensity(u8 intensity);
 // all pixels off
 void matrix_clear(void);
 // all pixels on
 void matrix_fill(void);
 // set or clear one pixel, clips out of range ones
-void matrix_set(u8 x, u8 y, u8 on);
+void matrix_set(u8 x, u8 y, bool on);
 // read pixel value, 0 if out of range
 u8 matrix_get(u8 x, u8 y);
 // flip a pixel

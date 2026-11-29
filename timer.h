@@ -1,5 +1,7 @@
 
-// 1 ms system tick on Timer0
+/*
+  Timer0 hardware fires an interrupt every 1 ms, the interrupt increments a counter, and millis() lets the rest of your program read it.
+*/
 
 #ifndef TIMER_H
 #define TIMER_H

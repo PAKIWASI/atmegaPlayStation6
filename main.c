@@ -4,6 +4,7 @@
   In a game: D = back to menu.
  */
 
+#include "common.h"
 #include "matrix.h"
 #include "gfx.h"
 #include "keypad.h"
