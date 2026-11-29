@@ -10,7 +10,7 @@
 void timer_init(void);
 
 // wraps after ~49 days
-u32  millis(void);
+u32 millis(void);
 
 
 #endif // TIMER_H

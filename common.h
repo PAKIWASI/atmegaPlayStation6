@@ -8,17 +8,16 @@
 
 // i dont wanna write this long ass type!
 
-typedef uint8_t  u8;
+typedef uint8_t u8;
 
 typedef uint16_t u16;
 
 typedef uint32_t u32;
 
 
-
-// TODO: is it fine to define this in a header?
+// atmega328p is 16Mhz
 #ifndef F_CPU
-    #define F_CPU 16000000UL
+#define F_CPU 16000000UL
 #endif
 
 

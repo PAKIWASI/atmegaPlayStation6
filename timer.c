@@ -1,8 +1,8 @@
 #include "timer.h"
 #include "common.h"
 
-#include <avr/io.h>
 #include <avr/interrupt.h>
+#include <avr/io.h>
 #include <util/atomic.h>
 
 
@@ -31,7 +31,8 @@ u32 millis(void)
     u32 t;
     // A 32-bit read takes 4 instructions on an 8-bit CPU. Without this block the
     // ISR can update the value halfway through the read and return garbage
-    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
         t = ms;
     }
     return t;
