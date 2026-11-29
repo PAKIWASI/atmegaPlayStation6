@@ -10,12 +10,12 @@
 #define Q_SIZE   8    // power of two so index wraps with a mask
 
 
-// indexed by row * 4 + col, matching physical layout.
+// indexed by row * 4 + col, matching physical layout
 static const char keymap[16] = {
-    '1', '2', '3', 'A', //
-    '4', '5', '6', 'B', //
-    '7', '8', '9', 'C', //
-    '*', '0', '#', 'D',
+	'1', '2', '3', 'A', //
+	'4', '5', '6', 'B', //
+	'7', '8', '9', 'C', //
+	'*', '0', '#', 'D',
 };
 
 // state
@@ -102,7 +102,7 @@ char keypad_get(void)
 }
 
 // Finds the key's index in keymap, then returns its bit from the debounced state
-u8 keypad_is_down(char key)
+bool keypad_is_down(char key)
 {
     for (u8 i = 0; i < 16; i++) {
         if (keymap[i] == key) {       // find the char

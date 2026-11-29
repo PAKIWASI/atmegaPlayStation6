@@ -32,6 +32,7 @@ bool Game_Dot_init(Game* g)
     // if 10 frames per second (1000ms) then 100 ms for one frame
     g->tick_ms = 100;
 
+	matrix_clear();
     return true;
 }
 
@@ -65,7 +66,7 @@ void Game_Dot_on_key(Game* g, char key)
 
 bool Game_Dot_update(Game* g)
 {
-    // matrix_clear(); // TODO: left for "drawing effect"
+    matrix_clear(); // TODO: left for "drawing effect"
     Game_Dot* dot = (Game_Dot*)g->state;
     matrix_set(dot->x, dot->y, true);
     return true;

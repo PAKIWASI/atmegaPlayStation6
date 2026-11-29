@@ -31,7 +31,7 @@ static Game* const games[] = {
 typedef enum {
     ST_MENU,
     ST_PLAY,
-    ST_PAUSE,
+    // ST_PAUSE,
 } STATE;
 
 
@@ -107,15 +107,15 @@ int main(void)
                 last_tick = now;
                 state     = ST_PLAY; // swithc to play state
             }
-        } else if (state == ST_PAUSE) {
-            if (k == 'D') {
-                keypad_flush();
-                menu_draw(sel);
-                state = ST_MENU;
-                Arena_clear(&a);   // clear this game's data
-            } else if (k == '#') { // unpause
-                state = ST_PLAY;
-            }
+        //} else if (state == ST_PAUSE) {
+         //   if (k == 'D') {
+         //       keypad_flush();
+         //       menu_draw(sel);
+         //       state = ST_MENU;
+         //       Arena_clear(&a);   // clear this game's data
+         //   } else if (k == '#') { // unpause
+         //       state = ST_PLAY;
+         //   }
         } else {
             // we are in a game, gotta play
 
@@ -124,11 +124,11 @@ int main(void)
                 menu_draw(sel);
                 state = ST_MENU;
                 Arena_clear(&a);   // clear this game's data
-            } else if (k == '#') { // if '#' pressed during a game: Pause
-                state = ST_PAUSE;
+            //} else if (k == '#') { // if '#' pressed during a game: Pause
+            //    state = ST_PAUSE;
             } else {
                 if (k) {
-                    g->on_key(g, k);
+                    g->on_key(g, k); // TODO: how to handle keypad_is_down???
                 }
                 if (now - last_tick >= g->tick_ms) {
                     last_tick = now;

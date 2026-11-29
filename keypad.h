@@ -32,7 +32,7 @@ void keypad_scan(void);
 // next newly pressed key, or 0 if none
 char keypad_get(void);
 // held state, for continuous movement (is this key currently held?)
-u8 keypad_is_down(char key);
+bool keypad_is_down(char key);
 // drop queued events (e.g on game switch)
 void keypad_flush(void);
 
