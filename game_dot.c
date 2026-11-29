@@ -1,38 +1,77 @@
-/*
- * game_dot.c - hardware test and template for real games.
- * Move a dot with 2/4/6/8. Press 5 to leave a trail.
- * If the dot moves the wrong way, fix the flags in matrix.h, not this file.
- */
+#include "arena.h"
+#include "common.h"
 #include "game.h"
+#include "keypad.h"
 #include "matrix.h"
 
-static int8_t  px, py;
-static uint8_t trail;
 
-static void init(void)
+
+typedef struct {
+    u8 x, y; // position
+} Game_Dot;
+
+
+
+bool Game_Dot_init(Game* g)
 {
-    px = MATRIX_W / 2;
-    py = MATRIX_H / 2;
-    trail = 0;
-    matrix_clear();
+    if (!g->store) {
+        return false; // no arena configured
+    }
+    // set game's name
+    const char* str = Arena_alloc_str(g->store, "DOT");
+    if (!str) {
+        return false;
+    }
+    // set game's state
+    Game_Dot* dot = Arena_alloc(g->store, sizeof(Game_Dot));
+    if (!dot) {
+        return false;
+    }
+    dot->x = WIDTH / 2; // middle
+    dot->y = HEIGHT / 2;
+    // if 10 frames per second (1000ms) then 100 ms for one frame
+    g->tick_ms = 100;
+
+    return true;
 }
 
-static void on_key(char k)
+void Game_Dot_on_key(Game* g, char key)
 {
-    switch (k) {
-    case '2': if (py > 0)            py--; break;
-    case '8': if (py < MATRIX_H - 1) py++; break;
-    case '4': if (px > 0)            px--; break;
-    case '6': if (px < MATRIX_W - 1) px++; break;
-    case '5': trail = !trail; matrix_clear(); break;
+    Game_Dot* dot = (Game_Dot*)g->state;
+    char c = keypad_get();
+
+    switch (c) {
+    case '2': // up
+        if (dot->y > 0) {
+                dot->y--;
+        }
+        break;
+    case '8': // down
+        if (dot->y < HEIGHT - 1) {
+                dot->y++;
+        }
+        break;
+    case '4': // left
+        if (dot->x > 0) {
+                dot->x--;
+        }
+        break;
+    case '6': // right
+        if (dot->y < WIDTH - 1) {
+                dot->x++;
+        }
+        break;
     }
 }
 
-static uint8_t update(void)
+bool Game_Dot_update(Game* g)
 {
-    if (!trail) matrix_clear();
-    matrix_set(px, py, 1);
-    return 1;   /* never ends on its own */
+    Game_Dot* dot = (Game_Dot*)g->state;
+    matrix_set(dot->x, dot->y, true);
+    return true;
 }
 
-const game_t game_dot = { "DOT", init, on_key, update, 30 };
+Game game_dot = (Game){.init = Game_Dot_init, .on_key = Game_Dot_on_key, .update = Game_Dot_update};
+Game game_dot2 = (Game){.init = Game_Dot_init, .on_key = Game_Dot_on_key, .update = Game_Dot_update};
+
+

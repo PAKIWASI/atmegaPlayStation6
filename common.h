@@ -4,12 +4,14 @@
 #ifndef COMMON_H
 #define COMMON_H
 
-#include <stdint.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 // i dont wanna write this long ass type!
 
 typedef uint8_t u8;
+
+typedef int8_t i8;
 
 typedef uint16_t u16;
 
