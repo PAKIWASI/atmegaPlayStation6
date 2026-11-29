@@ -25,8 +25,6 @@ void Arena_destroy(Arena* a);
 // allocate size bytes, return ptr to it or NUL on failure
 void* Arena_alloc(Arena* a, u16 size);
 
-const char* Arena_alloc_str(Arena* a, const char* str);
-
 // for per frame work: reset after each frame
 u16  Arena_mark(Arena* a);
 void Arena_to_mark(Arena* a, u16 mark);

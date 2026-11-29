@@ -48,11 +48,11 @@ int main(void)
     timer_init();
     matrix_init(BRIGHTNESS);
     keypad_init();
-    u8 STK_ARR[512];
+    u8    STK_ARR[512];
     Arena a;
     Arena_create(&a, STK_ARR, sizeof STK_ARR);
     sei();
-    
+
     // init each game with arena storage
     for (u8 i = 0; i < GAME_COUNT; i++) {
         games[i]->store = &a;
@@ -98,13 +98,22 @@ int main(void)
                 srand((unsigned)now); // human press timing makes a usable seed
                 keypad_flush();
 
-                g->init(g); // call the init fuction
+                Arena_clear(&a);
+                if (!g->init(g)) {
+                    menu_draw(sel);
+                    continue; // stay in menu if init fails
+                }
 
                 last_tick = now;
                 state     = ST_PLAY; // swithc to play state
             }
         } else if (state == ST_PAUSE) {
-            if (k == '#') { // unpause
+            if (k == 'D') {
+                keypad_flush();
+                menu_draw(sel);
+                state = ST_MENU;
+                Arena_clear(&a);   // clear this game's data
+            } else if (k == '#') { // unpause
                 state = ST_PLAY;
             }
         } else {
@@ -114,6 +123,7 @@ int main(void)
                 keypad_flush();
                 menu_draw(sel);
                 state = ST_MENU;
+                Arena_clear(&a);   // clear this game's data
             } else if (k == '#') { // if '#' pressed during a game: Pause
                 state = ST_PAUSE;
             } else {
