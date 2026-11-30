@@ -178,6 +178,14 @@ void Game_Snake_draw(const Game* g)
 
     matrix_clear();
 
+    if (snk->over) {
+        // if game over, draw the over screen over whatever is already drawn
+        char text[16] = {0};
+        snprintf(text, 16, "OVER:%u", snk->len);
+        gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
+        return;
+    }
+
     // draw head
     if (!snk->blink) {
         matrix_set(snk->pos_x[0], snk->pos_y[0], true);
@@ -187,13 +195,6 @@ void Game_Snake_draw(const Game* g)
     // draw body
     for (u8 i = 1; i < snk->len; i++) {
         matrix_set(snk->pos_x[i], snk->pos_y[i], true);
-    }
-
-    if (snk->over) {
-        // if game over, draw the over screen over whatever is already drawn
-        char text[16] = {0};
-        snprintf(text, 16, "OVER:%u", snk->len);
-        gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
     }
 }
 
