@@ -37,8 +37,7 @@ typedef struct Game {
 
 // Add one extern line per game here, and an entry in the table in main.c
 extern Game game_dot;
-extern Game game_dot2;
-extern Game game_dot3;
+extern Game game_snake;
 
 
 

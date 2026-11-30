@@ -33,5 +33,13 @@ typedef uint32_t u32;
 // the height of screen
 #define MATRIX_HEIGHT 8
 
+// how often to scan keypad
+
+#define SCAN_MS    10
+
+// brighness of the dots on hte matrix
+
+#define BRIGHTNESS 2 // keep low on USB power: full brightness can pull over 1 A
+
 
 #endif // COMMON_H

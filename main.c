@@ -17,13 +17,12 @@
 #include <stdio.h>
 
 
-#define SCAN_MS    10
-#define BRIGHTNESS 2 // keep low on USB power: full brightness can pull over 1 A
 
 static Game* const games[] = {
     &game_dot,
+    &game_snake,
 };
-#define GAME_COUNT 1
+#define GAME_COUNT 2
 
 // game states
 typedef enum {
