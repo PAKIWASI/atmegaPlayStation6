@@ -64,7 +64,6 @@ int main(void)
 
     STATE state       = ST_MENU; // start in menu
     u8    sel         = 0;       // selected
-    u8    sel_drawn   = 255;
     bool  drawn_pause = false; // true if we have drawn the pause screen in the current PAUSE state
 
     u32 last_scan = 0;
@@ -88,15 +87,14 @@ int main(void)
         if (k == 'D') {
             keypad_flush();
             Arena_clear(&a); // clear this game's data
-            state = ST_MENU;
-            sel   = 0;
+            state     = ST_MENU;
+            sel       = 0;
+            // redraw this
+            draw_menu(sel);
         }
 
         if (state == ST_MENU) {
-            if (sel_drawn != sel) {
-                draw_menu(sel);
-                sel_drawn = sel;
-            }
+            draw_menu(sel);
             if (k == 'A') {                                // previous game
                 sel = (sel + GAME_COUNT - 1) % GAME_COUNT; // to handle underflow
             } else if (k == 'B') {                         // next game
