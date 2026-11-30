@@ -163,11 +163,13 @@ bool Game_Snake_update(Game* g)
         }
     }
 
+    return true;
+
 end_round:
     snk->over  = true;
     snk->start = false;
-
     return true;
+
 }
 
 void Game_Snake_draw(const Game* g)
