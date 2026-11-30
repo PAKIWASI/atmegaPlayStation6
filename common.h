@@ -15,6 +15,8 @@ typedef int8_t i8;
 
 typedef uint16_t u16;
 
+typedef int16_t i16;
+
 typedef uint32_t u32;
 
 
@@ -35,7 +37,7 @@ typedef uint32_t u32;
 
 // how often to scan keypad
 
-#define SCAN_MS    10
+#define SCAN_MS 10
 
 // brighness of the dots on hte matrix
 

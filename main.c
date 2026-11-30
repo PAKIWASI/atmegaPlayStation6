@@ -48,6 +48,7 @@ int main(void)
 
     sei(); // enable interrupts
 
+    // initilize games
     for (u8 i = 0; i < GAME_COUNT; i++) {
         // init each game with arena storage
         games[i]->store = &a;
@@ -64,7 +65,7 @@ int main(void)
 
     STATE state       = ST_MENU; // start in menu
     u8    sel         = 0;       // selected
-    bool  drawn_pause = false; // true if we have drawn the pause screen in the current PAUSE state
+    bool  drawn_pause = false;   // true if we have drawn the pause screen in the current PAUSE state
 
     u32 last_scan = 0;
     u32 last_tick = 0;
@@ -87,8 +88,8 @@ int main(void)
         if (k == 'D') {
             keypad_flush();
             Arena_clear(&a); // clear this game's data
-            state     = ST_MENU;
-            sel       = 0;
+            state = ST_MENU;
+            sel   = 0;
             // redraw this
             draw_menu(sel);
         }
@@ -122,10 +123,8 @@ int main(void)
                 state       = ST_PAUSE;
                 drawn_pause = false;
             } else {
-                if (k && g->input) {
-                    // give the game the user input
-                    g->input(g, k);
-                }
+                // give the game the user input
+                g->input(g, k);
                 if (now - last_tick >= g->tick_ms) {
                     last_tick = now;
                     // apply the game's logic to update it's state

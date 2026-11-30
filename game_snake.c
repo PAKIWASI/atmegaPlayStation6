@@ -14,6 +14,7 @@ typedef struct {
     i8   dx, dy;
     u8   len;
     bool start;
+    bool blink; // for head
     // TODO: apples? score? we do this later after mvoement test
 } Game_Snake;
 
@@ -31,10 +32,6 @@ bool Game_Snake_init(Game* g)
     if (!g->store) {
         return false;
     }
-    if (!g->name) {
-        return false;
-    }
-
     g->state = Arena_alloc(g->store, sizeof(Game_Snake));
     if (!g->state) {
         return false;
@@ -44,6 +41,7 @@ bool Game_Snake_init(Game* g)
     snk->dx         = 0;
     snk->dy         = -1;    // snake facing up
     snk->start      = false; // start still
+    snk->blink      = false; // display
     // the minimum length is 2
     snk->len      = 2;
     snk->pos_x[0] = MATRIX_WIDTH / 2;
@@ -63,26 +61,30 @@ void Game_Snake_input(Game* g, char k)
     switch (k) {
     case '2':
         // if snake is facing down, it can't go up
-        if (snk->dy < 0) {
+        if (snk->dy <= 0) {
             snk->dy = -1;
+            snk->dx = 0;
         }
         break;
     case '8':
         // if snake is facing up, it can't go down
         if (snk->dy >= 0) {
             snk->dy = 1;
+            snk->dx = 0;
         }
         break;
     case '4':
         // if snake is facing left, can't go right
-        if (snk->dx < 0) {
+        if (snk->dx <= 0) {
             snk->dx = -1;
+            snk->dy = 0;
         }
         break;
     case '6':
         // if snake is facing right, it can't go left
         if (snk->dx >= 0) {
             snk->dx = 1;
+            snk->dy = 0;
         }
         break;
     case '5':
@@ -130,16 +132,13 @@ bool Game_Snake_update(Game* g)
 void Game_Snake_draw(const Game* g)
 {
     Game_Snake* snk = (Game_Snake*)g->state;
-    if (!snk->start) {
-        return;
-    }
 
     matrix_clear();
-    // TODO: does this work like this?
-    // draw head seperately: make it brighter
-    matrix_set_intensity(BRIGHTNESS + 2);
-    matrix_set(snk->pos_x[0], snk->pos_y[0], true);
-    matrix_set_intensity(BRIGHTNESS);
+
+    if (!snk->blink) {
+        matrix_set(snk->pos_x[0], snk->pos_y[0], true);
+    }
+    snk->blink = !snk->blink;
 
     for (u8 i = 1; i < snk->len; i++) {
         matrix_set(snk->pos_x[i], snk->pos_y[i], true);
