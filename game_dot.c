@@ -37,8 +37,8 @@ bool Game_Dot_init(Game* g)
     dot->x        = MATRIX_WIDTH / 2; // middle
     dot->y        = MATRIX_HEIGHT / 2;
     dot->d        = DIR_NONE;
-    // if 10 frames per second (1000ms) then 100 ms for one frame
-    g->tick_ms = 100;
+    // 30 frames per second (1000ms) then 33.33 ms for one frame
+    g->tick_ms = 33;
 
     matrix_clear();
     return true;
@@ -60,6 +60,9 @@ void Game_Dot_input(Game* g, char k)
         break;
     case '6':
         dot->d = DIR_RIGHT;
+        break;
+    case '5':
+        dot->d = DIR_NONE;
         break;
     }
 }
@@ -103,8 +106,9 @@ void Game_Dot_draw(const Game* g)
     matrix_set(dot->x, dot->y, true);
 }
 
-Game game_dot  = {.name = "DOT",   .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw};
-Game game_dot2 = {.name = "DOT-2", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw};
-Game game_dot3 = {.name = "DOT-3", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw};
-
-
+Game game_dot = {
+    .name = "DOT", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw};
+Game game_dot2 = {
+    .name = "DOT-2", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw};
+Game game_dot3 = {
+    .name = "DOT-3", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw};
