@@ -80,18 +80,19 @@ int main(void)
             keypad_flush();
             Arena_clear(&a); // clear this game's data
             state = ST_MENU;
-            sel = 0;
+            sel   = 0;
         }
 
         if (state == ST_MENU) {
             draw_menu(sel);
-            if (k == 'A') { // previous game
-                sel = (sel - 1) % GAME_COUNT; // BUG: when i hit 'A' at initial state, it displays 256
-            } else if (k == 'B') { // next game
+            if (k == 'A') {                                // previous game
+                sel = (sel + GAME_COUNT - 1) % GAME_COUNT; // to handle underflow
+            } else if (k == 'B') {                         // next game
                 sel = (sel + 1) % GAME_COUNT;
             } else if (k == '#') { // play the selected game
-                g     = games[sel];
                 state = ST_PLAY;
+                g     = games[sel];
+                g->init(g);
             }
         } else if (state == ST_PAUSE) {
             draw_pause();
@@ -133,8 +134,6 @@ void draw_pause(void)
 {
     matrix_clear();
     const char* text = "PAUSED";
-    u8 size = strlen(text);
+    u8          size = strlen(text);
     gfx_text((MATRIX_WIDTH / 2) - size, 1, text);
 }
-
-
