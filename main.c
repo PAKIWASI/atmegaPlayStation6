@@ -149,7 +149,7 @@ void draw_menu(u8 sel)
 {
     matrix_clear();
     char text[16] = {0};
-    snprintf(text, 16, ">%u%s", sel + 1, games[sel]->name);
+    snprintf(text, 16, ">%s", games[sel]->name);
     gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
 }
 
