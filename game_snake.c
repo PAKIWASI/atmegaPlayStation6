@@ -43,7 +43,7 @@ bool Game_Snake_init(Game* g)
         return false;
     }
 
-    g->tick_ms = 100;
+    g->tick_ms = 300;
 
     Game_Snake* snk = (Game_Snake*)g->state;
     snk->dx         = 0;
