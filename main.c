@@ -15,7 +15,6 @@
 #include <assert.h>
 #include <avr/interrupt.h>
 #include <avr/io.h>
-#include <cassert>
 
 
 #define SCAN_MS    10
