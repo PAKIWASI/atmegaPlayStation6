@@ -5,30 +5,79 @@
 #include "gfx.h"
 #include "keypad.h"
 #include "matrix.h"
+#include "timer.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 
 #define MAX_SNAKE 32
+#define MAX_APPLE 4
+
 
 // pos_x,pos_y contain the x,y cords of the snake's whole body
 // index 0 is the head and len - 1 is the tail
 typedef struct {
     i8   pos_x[MAX_SNAKE];
     i8   pos_y[MAX_SNAKE];
-    i8   dx, dy;
-    u8   len;
-    bool start;
+    i8   dx, dy; // speed + direction (although we change speed using tick_ms)
+    u8   len;    // also the score
+    i8   apple_x[MAX_APPLE];
+    i8   apple_y[MAX_APPLE];
+    u8   num_apples;
+    bool start; // start movemetn
     bool blink; // for head
-    bool over;
-    // TODO: apples? score? we do this later after mvoement test
+    bool over;  // game over
 } Game_Snake;
 
 
-static inline void grow_snake(Game_Snake* snk, u8 size) {}
 
-// TODO:
-static inline void spawn_apple(u8 size);
+static void grow_snake(Game_Snake* snk)
+{
+    u8 n = snk->len;
+    if (n == MAX_SNAKE) {
+        return;
+    }
+    // just make another cell with same x, y as the tail, update will handle the movement
+
+    snk->pos_x[n] = snk->pos_x[n - 1];
+    snk->pos_y[n] = snk->pos_y[n - 1];
+
+    snk->len++;
+}
+
+
+// TODO: different sized apples
+static void spawn_apple(Game_Snake* snk)
+{
+    u8 n = snk->num_apples;
+    if (n == MAX_APPLE) {
+        return;
+    }
+    bool ok;
+    do {
+        snk->apple_x[n] = rand() % MATRIX_WIDTH;
+        snk->apple_y[n] = rand() % MATRIX_HEIGHT;
+
+        ok = true;
+        for (u8 i = 0; i < snk->len; i++) {
+            if (snk->pos_x[i] == snk->apple_x[n] && snk->pos_y[i] == snk->apple_y[n]) {
+                ok = false; // landed on the snake, try again
+                break;
+            }
+        }
+    } while (!ok);
+    snk->num_apples++;
+}
+
+// swap delete
+static void eat_apple(Game_Snake* snk, u8 i)
+{
+    u8 n            = snk->num_apples;
+    snk->apple_x[i] = snk->apple_x[n - 1];
+    snk->apple_y[i] = snk->apple_y[n - 1];
+    snk->num_apples--;
+}
 
 // TODO: draw score? maybe reserve one module for 2 digit score?
 
@@ -43,7 +92,7 @@ bool Game_Snake_init(Game* g)
         return false;
     }
 
-    g->tick_ms = 300;
+    g->tick_ms = 150;
 
     Game_Snake* snk = (Game_Snake*)g->state;
     snk->dx         = 0;
@@ -58,6 +107,10 @@ bool Game_Snake_init(Game* g)
 
     snk->pos_x[1] = MATRIX_WIDTH / 2;
     snk->pos_y[1] = MATRIX_HEIGHT / 2; // one up for snake's body
+
+    srand((unsigned)millis()); // unsigned is 16 bits on AVR
+
+    snk->num_apples = 0;
 
     return true;
 }
@@ -163,13 +216,26 @@ bool Game_Snake_update(Game* g)
         }
     }
 
+    // eat apples
+    for (u8 i = 0; i < snk->num_apples; i++) {
+        if (old_x == snk->apple_x[i] && old_y == snk->apple_y[i]) {
+            eat_apple(snk, i);
+            grow_snake(snk);
+        }
+    }
+
+    // 25% chance to spawn an apple
+    u8 chance = rand() % 101; // between 0-100
+    if (chance <= 25) {
+        spawn_apple(snk);
+    }
+
     return true;
 
 end_round:
     snk->over  = true;
     snk->start = false;
     return true;
-
 }
 
 void Game_Snake_draw(const Game* g)
@@ -195,6 +261,11 @@ void Game_Snake_draw(const Game* g)
     // draw body
     for (u8 i = 1; i < snk->len; i++) {
         matrix_set(snk->pos_x[i], snk->pos_y[i], true);
+    }
+
+    // draw apples
+    for (u8 i = 0; i < snk->num_apples; i++) {
+        matrix_set(snk->apple_x[i], snk->apple_y[i], true);
     }
 }
 
