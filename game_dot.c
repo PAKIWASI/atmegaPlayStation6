@@ -27,50 +27,52 @@ bool Game_Dot_init(Game* g)
     }
 
     Game_Dot* dot = (Game_Dot*)g->state;
-    dot->x        = WIDTH / 2; // middle
-    dot->y        = HEIGHT / 2;
+    dot->x        = MATRIX_WIDTH / 2; // middle
+    dot->y        = MATRIX_HEIGHT / 2;
     // if 10 frames per second (1000ms) then 100 ms for one frame
     g->tick_ms = 100;
 
-	matrix_clear();
+    matrix_clear();
     return true;
-}
-
-void Game_Dot_on_key(Game* g, char key)
-{
-    Game_Dot* dot = (Game_Dot*)g->state;
-
-    switch (key) {
-    case '2': // up
-        if (dot->y > 0) {
-            dot->y--;
-        }
-        break;
-    case '8': // down
-        if (dot->y < HEIGHT - 1) {
-            dot->y++;
-        }
-        break;
-    case '4': // left
-        if (dot->x > 0) {
-            dot->x--;
-        }
-        break;
-    case '6': // right
-        if (dot->x < WIDTH - 1) {
-            dot->x++;
-        }
-        break;
-    }
 }
 
 bool Game_Dot_update(Game* g)
 {
-    matrix_clear(); // TODO: left for "drawing effect"
     Game_Dot* dot = (Game_Dot*)g->state;
-    matrix_set(dot->x, dot->y, true);
+
+    if (keypad_is_down('2')) { // up
+        if (dot->y > 0) {
+            dot->y--;
+        }
+    }
+    if (keypad_is_down('8')) { // down
+        if (dot->y < MATRIX_HEIGHT - 1) {
+            dot->y++;
+        }
+    }
+    if (keypad_is_down('4')) { // left
+        if (dot->x > 0) {
+            dot->x--;
+        }
+    }
+    if (keypad_is_down('6')) { // right
+        if (dot->x < MATRIX_WIDTH - 1) {
+            dot->x++;
+        }
+    }
     return true;
 }
 
-Game game_dot  = (Game){.name = "DOT", .init = Game_Dot_init, .on_key = Game_Dot_on_key, .update = Game_Dot_update};
-Game game_dot2 = (Game){.name = "DOT-2", .init = Game_Dot_init, .on_key = Game_Dot_on_key, .update = Game_Dot_update};
+void Game_Dot_draw(const Game* g)
+{
+    matrix_clear();
+    Game_Dot* dot = (Game_Dot*)g->state;
+    matrix_set(dot->x, dot->y, true);
+}
+
+Game game_dot  = (Game){.name = "DOT", .init = Game_Dot_init, .update = Game_Dot_update, .draw = Game_Dot_draw};
+Game game_dot2 = (Game){.name = "DOT-2", .init = Game_Dot_init, .update = Game_Dot_update, .draw = Game_Dot_draw};
+Game game_dot3 = (Game){.name = "DOT-3", .init = Game_Dot_init, .update = Game_Dot_update, .draw = Game_Dot_draw};
+
+
+

@@ -32,12 +32,6 @@
 #include "common.h"
 
 
-// how many blocks we have of 8x8 dot display
-#define MATRIX_MODULES 4
-// the screen is ultra wide
-#define MATRIX_WIDTH (MATRIX_MODULES * 8)
-// the height of screen
-#define MATRIX_HEIGHT 8
 
 
 // Matrix API
