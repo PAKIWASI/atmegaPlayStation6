@@ -4,17 +4,9 @@
 #include "matrix.h"
 
 
-typedef enum {
-    DIR_NONE = 0,
-    DIR_UP,   //
-    DIR_DOWN, //
-    DIR_LEFT, //
-    DIR_RIGHT
-} DIR;
-
 typedef struct {
-    u8  x, y; // position
-    DIR d;
+    u8 x, y;   // position
+    i8 dx, dy; // speed xplier (negative reverses direction)
 } Game_Dot;
 
 
@@ -34,9 +26,12 @@ bool Game_Dot_init(Game* g)
     }
 
     Game_Dot* dot = (Game_Dot*)g->state;
-    dot->x        = MATRIX_WIDTH / 2; // middle
-    dot->y        = MATRIX_HEIGHT / 2;
-    dot->d        = DIR_NONE;
+    // put dot in middle
+    dot->x = MATRIX_WIDTH / 2;
+    dot->y = MATRIX_HEIGHT / 2;
+    // stopped
+    dot->dx = 0;
+    dot->dy = 0;
     // 30 frames per second (1000ms) then 33.33 ms for one frame
     g->tick_ms = 33;
 
@@ -50,19 +45,20 @@ void Game_Dot_input(Game* g, char k)
 
     switch (k) {
     case '2':
-        dot->d = DIR_UP;
+        dot->dy = -1;
         break;
     case '8':
-        dot->d = DIR_DOWN;
+        dot->dy = 1;
         break;
     case '4':
-        dot->d = DIR_LEFT;
+        dot->dx = -1;
         break;
     case '6':
-        dot->d = DIR_RIGHT;
+        dot->dx = 1;
         break;
     case '5':
-        dot->d = DIR_NONE;
+        dot->dx = 0;
+        dot->dy = 0;
         break;
     }
 }
@@ -71,30 +67,15 @@ bool Game_Dot_update(Game* g)
 {
     Game_Dot* dot = (Game_Dot*)g->state;
 
-    switch (dot->d) {
-    case DIR_UP:
-        if (dot->y > 0) {
-            dot->y--;
-        }
-        break;
-    case DIR_DOWN:
-        if (dot->y < MATRIX_HEIGHT - 1) {
-            dot->y++;
-        }
-        break;
-    case DIR_LEFT:
-        if (dot->x > 0) {
-            dot->x--;
-        }
-        break;
-    case DIR_RIGHT:
-        if (dot->x < MATRIX_WIDTH - 1) {
-            dot->x++;
-        }
-        break;
-    case DIR_NONE:
-        break;
-    }
+    // advance the state
+    // the direction depends on the sign of dx, dy
+    // magnetude can control speed
+
+    dot->x += dot->dx; 
+    dot->y += dot->dy;
+
+    // TODO: bouncing walls
+
 
     return true;
 }
@@ -107,8 +88,14 @@ void Game_Dot_draw(const Game* g)
 }
 
 Game game_dot = {
-    .name = "DOT", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw};
+    .name = "DOT", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw //
+};
 Game game_dot2 = {
-    .name = "DOT-2", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw};
+    .name = "DOT-2", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw //
+};
 Game game_dot3 = {
-    .name = "DOT-3", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw};
+    .name = "DOT-3", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw //
+};
+
+
+

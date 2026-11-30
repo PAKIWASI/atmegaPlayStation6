@@ -139,6 +139,7 @@ int main(void)
         matrix_flush(); // no-op when nothing changed
     }
 
+    // never reached
     Arena_destroy(&a);
     return 0;
 }
@@ -156,3 +157,6 @@ void draw_pause(void)
     const char* text = "PAUSED";
     gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
 }
+
+
+
