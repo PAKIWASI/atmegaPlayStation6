@@ -22,10 +22,8 @@
 
 static Game* const games[] = {
     &game_dot,
-    &game_dot2,
-    &game_dot3,
 };
-#define GAME_COUNT 3
+#define GAME_COUNT 1
 
 // game states
 typedef enum {
@@ -45,7 +43,7 @@ int main(void)
     matrix_init(BRIGHTNESS);
     keypad_init();
 
-    u8    STK_ARR[512];
+    u8    STK_ARR[1024]; // 1KB from RAM
     Arena a;
     Arena_create(&a, STK_ARR, sizeof STK_ARR);
 

@@ -1,3 +1,9 @@
+
+/*
+  Simple Dot Game to showcase the atmegaPlayStation6
+  A ball, controlled by 2468, 5 stop, the walls bounce
+*/
+
 #include "arena.h"
 #include "common.h"
 #include "game.h"
@@ -94,10 +100,4 @@ void Game_Dot_draw(const Game* g)
 
 Game game_dot = {
     .name = "DOT", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw //
-};
-Game game_dot2 = {
-    .name = "DOT-2", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw //
-};
-Game game_dot3 = {
-    .name = "DOT-3", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw //
 };
