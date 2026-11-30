@@ -64,7 +64,8 @@ int main(void)
 
     STATE state       = ST_MENU; // start in menu
     u8    sel         = 0;       // selected
-    bool  drawn_pause = false;   // true if we have drawn the pause screen in the current PAUSE state
+    u8    sel_drawn   = 255;
+    bool  drawn_pause = false; // true if we have drawn the pause screen in the current PAUSE state
 
     u32 last_scan = 0;
     u32 last_tick = 0;
@@ -92,7 +93,10 @@ int main(void)
         }
 
         if (state == ST_MENU) {
-            draw_menu(sel);
+            if (sel_drawn != sel) {
+                draw_menu(sel);
+                sel_drawn = sel;
+            }
             if (k == 'A') {                                // previous game
                 sel = (sel + GAME_COUNT - 1) % GAME_COUNT; // to handle underflow
             } else if (k == 'B') {                         // next game
@@ -112,13 +116,12 @@ int main(void)
                 drawn_pause = true;
             }
             if (k == '#') { // unpause
-                state       = ST_PLAY;
-                drawn_pause = false;
+                state = ST_PLAY;
             }
         } else {
             // we are in a game, gotta play
             if (k == '#') { // if '#' pressed during a game: Pause
-                state = ST_PAUSE;
+                state       = ST_PAUSE;
                 drawn_pause = false;
             } else {
                 if (k && g->input) {
@@ -150,14 +153,9 @@ int main(void)
 
 void draw_menu(u8 sel)
 {
-    static u8 set = 255;
-    if (set == sel) {
-        return; // only update if sel changes
-    }
-    set = sel;
     matrix_clear();
     char text[16] = {0};
-    snprintf(text, 16, ">%s", games[set]->name);
+    snprintf(text, 16, ">%s", games[sel]->name);
     gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
 }
 
