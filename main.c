@@ -12,7 +12,6 @@
 #include "matrix.h"
 #include "timer.h"
 
-#include <assert.h>
 #include <avr/interrupt.h>
 #include <avr/io.h>
 
@@ -58,7 +57,9 @@ int main(void)
             matrix_clear();
             const char* text = "NO API";
             gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
-            return -1;
+            while (true) {
+                matrix_flush();
+            }
         }
     }
 
