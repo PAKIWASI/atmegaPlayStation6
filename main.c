@@ -50,9 +50,10 @@ int main(void)
 
     sei(); // enable interrupts
 
-    // init each game with arena storage
     for (u8 i = 0; i < GAME_COUNT; i++) {
+        // init each game with arena storage
         games[i]->store = &a;
+        // each game must implement the api
         if (!games[i]->init || !games[i]->input || !games[i]->update || !games[i]->draw) {
             matrix_clear();
             const char* text = "NO API";
