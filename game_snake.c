@@ -139,7 +139,6 @@ void Game_Snake_draw(const Game* g)
     // draw head seperately: make it brighter
     matrix_set_intensity(BRIGHTNESS + 2);
     matrix_set(snk->pos_x[0], snk->pos_y[0], true);
-    matrix_flush();
     matrix_set_intensity(BRIGHTNESS);
 
     for (u8 i = 1; i < snk->len; i++) {
