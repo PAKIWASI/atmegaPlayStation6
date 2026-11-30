@@ -5,9 +5,16 @@
 #include "matrix.h"
 
 
+typedef enum {
+    UP = 0, //
+    DOWN,   //
+    LEFT,   //
+    RIGHT
+} DIR;
 
 typedef struct {
-    u8 x, y; // position
+    u8  x, y; // position
+    DIR d;
 } Game_Dot;
 
 
@@ -40,26 +47,46 @@ bool Game_Dot_update(Game* g)
 {
     Game_Dot* dot = (Game_Dot*)g->state;
 
-    if (keypad_is_down('2')) { // up
+    char k = keypad_get();
+
+    switch (k) {
+    case '2':
+        dot->d = UP;
+        break;
+    case '8':
+        dot->d = DOWN;
+        break;
+    case '4':
+        dot->d = LEFT;
+        break;
+    case '6':
+        dot->d = RIGHT;
+        break;
+    }
+
+    switch (dot->d) {
+    case UP:
         if (dot->y > 0) {
             dot->y--;
         }
-    }
-    if (keypad_is_down('8')) { // down
+        break;
+    case DOWN:
         if (dot->y < MATRIX_HEIGHT - 1) {
             dot->y++;
         }
-    }
-    if (keypad_is_down('4')) { // left
+        break;
+    case LEFT:
         if (dot->x > 0) {
             dot->x--;
         }
-    }
-    if (keypad_is_down('6')) { // right
+        break;
+    case RIGHT:
         if (dot->x < MATRIX_WIDTH - 1) {
             dot->x++;
         }
+        break;
     }
+
     return true;
 }
 
@@ -73,6 +100,5 @@ void Game_Dot_draw(const Game* g)
 Game game_dot  = (Game){.name = "DOT", .init = Game_Dot_init, .update = Game_Dot_update, .draw = Game_Dot_draw};
 Game game_dot2 = (Game){.name = "DOT-2", .init = Game_Dot_init, .update = Game_Dot_update, .draw = Game_Dot_draw};
 Game game_dot3 = (Game){.name = "DOT-3", .init = Game_Dot_init, .update = Game_Dot_update, .draw = Game_Dot_draw};
-
 
 

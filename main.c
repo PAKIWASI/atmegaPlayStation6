@@ -1,6 +1,6 @@
 /*
   menu and game loop
-  Menu: A = next game, B = previous game, # = start (or press the game's number)
+  Menu: A = previous game, B = next game, # = start (or press the game's number)
   In a game: # to pause/ play, D = back to menu
 */
 
@@ -14,7 +14,6 @@
 
 #include <avr/interrupt.h>
 #include <avr/io.h>
-#include <string.h>
 
 
 #define SCAN_MS    10
@@ -91,8 +90,13 @@ int main(void)
                 sel = (sel + 1) % GAME_COUNT;
             } else if (k == '#') { // play the selected game
                 state = ST_PLAY;
-                g     = games[sel];
-                g->init(g);
+                g = games[sel];
+                if (g->init(g)) { // only play if init succeeded
+                    keypad_flush();
+                    Arena_clear(&a);
+                    last_tick = now; // so the first update isn't instant
+                    state     = ST_PLAY;
+                }
             }
         } else if (state == ST_PAUSE) {
             draw_pause();
@@ -110,8 +114,9 @@ int main(void)
                         keypad_flush();
                         Arena_clear(&a); // clear this game's data
                         state = ST_MENU; // back to menu
+                    } else {             // dont call draw if update returned false
+                        g->draw(g);
                     }
-                    g->draw(g);
                 }
             }
         }
@@ -134,6 +139,5 @@ void draw_pause(void)
 {
     matrix_clear();
     const char* text = "PAUSED";
-    u8          size = strlen(text);
-    gfx_text((MATRIX_WIDTH / 2) - size, 1, text);
+    gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
 }
