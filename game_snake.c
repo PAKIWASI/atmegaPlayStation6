@@ -21,7 +21,7 @@ typedef struct {
 
 static inline void grow_snake(Game_Snake* snk, u8 size) {}
 
-// TODO: 
+// TODO:
 static inline void spawn_apple(u8 size);
 
 // TODO: draw score? maybe reserve one module for 2 digit score?
@@ -36,6 +36,9 @@ bool Game_Snake_init(Game* g)
     if (!g->state) {
         return false;
     }
+
+    // 30 frames per second (1000ms) then 33.33 ms for one frame
+    g->tick_ms = 33;
 
     Game_Snake* snk = (Game_Snake*)g->state;
     snk->dx         = 0;
