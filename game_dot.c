@@ -75,7 +75,12 @@ bool Game_Dot_update(Game* g)
     dot->y += dot->dy;
 
     // TODO: bouncing walls
-
+    if (dot->x <= 0 || dot->x >= MATRIX_WIDTH - 1) {
+        dot->dx *= -1;
+    }
+    if (dot->y < 0 || dot->y >= MATRIX_HEIGHT - 1) {
+        dot->dy *= -1;
+    }
 
     return true;
 }

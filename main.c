@@ -14,6 +14,8 @@
 
 #include <avr/interrupt.h>
 #include <avr/io.h>
+#include <cstdio>
+#include <stdio.h>
 
 
 #define SCAN_MS    10
@@ -147,8 +149,9 @@ int main(void)
 void draw_menu(u8 sel)
 {
     matrix_clear();
-    u8 next = gfx_number(1, 1, sel + 1);
-    gfx_text(next, 1, games[sel]->name);
+    char text[16] = {0};
+    snprintf(text, 16, ">%u %s", sel + 1, games[sel]->name);
+    gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
 }
 
 void draw_pause(void)
@@ -157,6 +160,3 @@ void draw_pause(void)
     const char* text = "PAUSED";
     gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
 }
-
-
-

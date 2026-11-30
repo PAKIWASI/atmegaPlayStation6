@@ -62,6 +62,8 @@ static const u8 font_alpha[26][FONT_H] PROGMEM = {
 
 static const u8 font_dash[FONT_H] PROGMEM = {0, 0, 0b111, 0, 0}; // the '-'
 
+static const u8 font_arrow[FONT_H] PROGMEM = {0b100, 0b010, 0b001, 0b010, 0b100}; // the '>'
+
 
 void gfx_hline(u8 x, u8 y, u8 w, bool on)
 {
@@ -120,6 +122,9 @@ static const u8* glyph_for(char c)
     }
     if (c == '-') {
         return font_dash;
+    }
+    if (c == '>') {
+        return font_arrow;
     }
     return NULL; // space and unknown chars: blank
 }
