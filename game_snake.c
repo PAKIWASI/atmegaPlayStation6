@@ -2,7 +2,12 @@
 #include "arena.h"
 #include "common.h"
 #include "game.h"
+#include "gfx.h"
+#include "keypad.h"
 #include "matrix.h"
+
+#include <stdio.h>
+
 
 #define MAX_SNAKE 32
 
@@ -15,6 +20,7 @@ typedef struct {
     u8   len;
     bool start;
     bool blink; // for head
+    bool over;
     // TODO: apples? score? we do this later after mvoement test
 } Game_Snake;
 
@@ -37,14 +43,14 @@ bool Game_Snake_init(Game* g)
         return false;
     }
 
-    // 30 frames per second (1000ms) then 33.33 ms for one frame
-    g->tick_ms = 33;
+    g->tick_ms = 100;
 
     Game_Snake* snk = (Game_Snake*)g->state;
     snk->dx         = 0;
     snk->dy         = -1;    // snake facing up
     snk->start      = false; // start still
     snk->blink      = false; // display
+    snk->over       = false; // game over
     // the minimum length is 2
     snk->len      = 2;
     snk->pos_x[0] = MATRIX_WIDTH / 2;
@@ -60,6 +66,17 @@ void Game_Snake_input(Game* g, char k)
 {
 
     Game_Snake* snk = (Game_Snake*)g->state;
+
+    // if game over, you can press 'C' to start again
+    if (snk->over) {
+        if (k == 'C') {
+            Arena_clear(g->store);
+            if (g->init(g)) {
+                keypad_flush();
+            }
+        }
+        return;
+    }
 
     switch (k) {
     case '2':
@@ -129,6 +146,27 @@ bool Game_Snake_update(Game* g)
         old_y = temp_y;
     }
 
+    // get current head position
+    old_x = snk->pos_x[0];
+    old_y = snk->pos_y[0];
+
+    // dead if you hit the wall
+    if (old_x < 0 || old_x >= MATRIX_WIDTH || //
+        old_y < 0 || old_y >= MATRIX_HEIGHT) {
+        goto end_round;
+    }
+
+    // dead if you go into your body
+    for (u8 i = 1; i < snk->len; i++) {
+        if (snk->pos_x[i] == old_x && snk->pos_y[i] == old_y) {
+            goto end_round;
+        }
+    }
+
+end_round:
+    snk->over  = true;
+    snk->start = false;
+
     return true;
 }
 
@@ -138,13 +176,22 @@ void Game_Snake_draw(const Game* g)
 
     matrix_clear();
 
+    // draw head
     if (!snk->blink) {
         matrix_set(snk->pos_x[0], snk->pos_y[0], true);
     }
     snk->blink = !snk->blink;
 
+    // draw body
     for (u8 i = 1; i < snk->len; i++) {
         matrix_set(snk->pos_x[i], snk->pos_y[i], true);
+    }
+
+    if (snk->over) {
+        // if game over, draw the over screen over whatever is already drawn
+        char text[16] = {0};
+        snprintf(text, 16, "OVER:%u", snk->len);
+        gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
     }
 }
 
