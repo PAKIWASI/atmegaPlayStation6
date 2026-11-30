@@ -39,7 +39,6 @@ static void grow_snake(Game_Snake* snk)
         return;
     }
     // just make another cell with same x, y as the tail, update will handle the movement
-
     snk->pos_x[n] = snk->pos_x[n - 1];
     snk->pos_y[n] = snk->pos_y[n - 1];
 
@@ -73,6 +72,7 @@ static void spawn_apple(Game_Snake* snk)
             }
         }
     } while (!ok);
+
     snk->num_apples++;
 }
 
@@ -231,9 +231,9 @@ bool Game_Snake_update(Game* g)
         }
     }
 
-    // 25% chance to spawn an apple
+    // 15% chance to spawn an apple
     u8 chance = rand() % 101; // between 0-100
-    if (chance <= 25) {
+    if (chance <= 15) {
         spawn_apple(snk);
     }
 
