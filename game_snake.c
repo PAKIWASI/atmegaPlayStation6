@@ -66,6 +66,12 @@ static void spawn_apple(Game_Snake* snk)
                 break;
             }
         }
+        for (u8 j = 0; j < n && ok; j++) {
+            if (snk->apple_x[j] == snk->apple_x[n] && snk->apple_y[j] == snk->apple_y[n]) {
+                ok = false; // landed on another apple, try again
+                break;
+            }
+        }
     } while (!ok);
     snk->num_apples++;
 }
@@ -221,6 +227,7 @@ bool Game_Snake_update(Game* g)
         if (old_x == snk->apple_x[i] && old_y == snk->apple_y[i]) {
             eat_apple(snk, i);
             grow_snake(snk);
+            break;
         }
     }
 
