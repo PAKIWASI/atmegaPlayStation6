@@ -5,10 +5,9 @@
 
 
 typedef struct {
-    u8 x, y;   // position
-    i8 dx, dy; // speed xplier (negative reverses direction)
+    i8 x, y;   // position. SIGNED
+    i8 dx, dy; // speed multiplier (negative reverses direction)
 } Game_Dot;
-
 
 
 bool Game_Dot_init(Game* g)
@@ -67,20 +66,21 @@ bool Game_Dot_update(Game* g)
 {
     Game_Dot* dot = (Game_Dot*)g->state;
 
-    // advance the state
-    // the direction depends on the sign of dx, dy
-    // magnetude can control speed
+    // Look at where the dot WOULD go. If that is off screen, reverse that
+    // axis first, so the dot never leaves the screen and bounces off the edge.
+    // Each axis is handled on its own, so hitting a side wall only flips dx.
+    i8 nx = dot->x + dot->dx;
+    if (nx < 0 || nx >= MATRIX_WIDTH) {
+        dot->dx *= -dot->dx;
+    }
 
-    dot->x += dot->dx; 
+    i8 ny = dot->y + dot->dy;
+    if (ny < 0 || ny >= MATRIX_HEIGHT) {
+        dot->dy = -dot->dy;
+    }
+
+    dot->x += dot->dx;
     dot->y += dot->dy;
-
-    // TODO: bouncing walls
-    if (dot->x <= 0 || dot->x >= MATRIX_WIDTH - 1) {
-        dot->dx *= -1;
-    }
-    if (dot->y < 0 || dot->y >= MATRIX_HEIGHT - 1) {
-        dot->dy *= -1;
-    }
 
     return true;
 }
@@ -101,6 +101,3 @@ Game game_dot2 = {
 Game game_dot3 = {
     .name = "DOT-3", .init = Game_Dot_init, .input = Game_Dot_input, .update = Game_Dot_update, .draw = Game_Dot_draw //
 };
-
-
-

@@ -65,10 +65,12 @@ int main(void)
         }
     }
 
-    STATE state     = ST_MENU; // start in menu
-    u8    sel       = 0;       // selected
-    u32   last_scan = 0;
-    u32   last_tick = 0;
+    STATE state       = ST_MENU; // start in menu
+    u8    sel         = 0;       // selected
+    bool  drawn_pause = false;   // true if we have drawn the pause screen in the current PAUSE state
+
+    u32 last_scan = 0;
+    u32 last_tick = 0;
 
     Game* g = games[0]; // the current game
 
@@ -99,19 +101,22 @@ int main(void)
             } else if (k == 'B') {                         // next game
                 sel = (sel + 1) % GAME_COUNT;
             } else if (k == '#') { // play the selected game
-                state = ST_PLAY;
-                g     = games[sel];
+                g = games[sel];
+                Arena_clear(&a);
                 if (g->init(g)) { // only play if init succeeded
                     keypad_flush();
-                    Arena_clear(&a);
                     last_tick = now; // so the first update isn't instant
                     state     = ST_PLAY;
                 }
             }
         } else if (state == ST_PAUSE) {
-            draw_pause();
+            if (!drawn_pause) {
+                draw_pause();
+                drawn_pause = true;
+            }
             if (k == '#') { // unpause
-                state = ST_PLAY;
+                state       = ST_PLAY;
+                drawn_pause = false;
             }
         } else {
             // we are in a game, gotta play
@@ -147,9 +152,14 @@ int main(void)
 
 void draw_menu(u8 sel)
 {
+    static u8 set = 255;
+    if (set == sel) {
+        return; // only update if sel changes
+    }
+    set = sel;
     matrix_clear();
     char text[16] = {0};
-    snprintf(text, 16, ">%s", games[sel]->name);
+    snprintf(text, 16, ">%s", games[set]->name);
     gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
 }
 
