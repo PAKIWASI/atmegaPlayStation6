@@ -71,12 +71,12 @@ bool Game_Dot_update(Game* g)
     // Each axis is handled on its own, so hitting a side wall only flips dx.
     i8 nx = dot->x + dot->dx;
     if (nx < 0 || nx >= MATRIX_WIDTH) {
-        dot->dx *= -dot->dx;
+        dot->dx *= -1;
     }
 
     i8 ny = dot->y + dot->dy;
     if (ny < 0 || ny >= MATRIX_HEIGHT) {
-        dot->dy = -dot->dy;
+        dot->dy *= -1;
     }
 
     dot->x += dot->dx;
