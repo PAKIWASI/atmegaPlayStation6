@@ -12,8 +12,10 @@
 #include "matrix.h"
 #include "timer.h"
 
+#include <assert.h>
 #include <avr/interrupt.h>
 #include <avr/io.h>
+#include <cassert>
 
 
 #define SCAN_MS    10
@@ -53,6 +55,7 @@ int main(void)
     // init each game with arena storage
     for (u8 i = 0; i < GAME_COUNT; i++) {
         games[i]->store = &a;
+        assert(games[i]->init && games[i]->input &&games[i]->update && games[i]->draw && "game does not implement the API");
     }
 
     STATE state     = ST_MENU; // start in menu
@@ -90,7 +93,7 @@ int main(void)
                 sel = (sel + 1) % GAME_COUNT;
             } else if (k == '#') { // play the selected game
                 state = ST_PLAY;
-                g = games[sel];
+                g     = games[sel];
                 if (g->init(g)) { // only play if init succeeded
                     keypad_flush();
                     Arena_clear(&a);
@@ -108,13 +111,19 @@ int main(void)
             if (k == '#') { // if '#' pressed during a game: Pause
                 state = ST_PAUSE;
             } else {
+                if (k && g->input) {
+                    // give the game the user input
+                    g->input(g, k);
+                }
                 if (now - last_tick >= g->tick_ms) {
                     last_tick = now;
+                    // apply the game's logic to update it's state
                     if (!g->update(g)) { // if false is returns, game exited
                         keypad_flush();
                         Arena_clear(&a); // clear this game's data
                         state = ST_MENU; // back to menu
                     } else {             // dont call draw if update returned false
+                        // draw the game on screen
                         g->draw(g);
                     }
                 }

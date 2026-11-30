@@ -2,9 +2,10 @@
   interface every game implements
  
   The main loop owns timing, input and the menu. A game only reacts:
-    init()     reset state when the game is picked. Store must already be configured on game
-    update()
-    draw()
+    init()      reset state when the game is picked. Store must already be configured on game
+    input(key)  get every key, immediatly and act on it (if required by game)
+    update()    advance to the next state of the game (the next draw)
+    draw()      how to display the game state on the matrix
 
     tick_ms    how often update() runs. Change the speed by changing this
 
@@ -28,6 +29,7 @@ typedef struct Game {
 
     // Note: need to configure g->arena before calling init
     bool (*init)(struct Game* g);
+    void (*input)(struct Game* g, char k);
     bool (*update)(struct Game* g);
     void (*draw)(const struct Game* g);
 } Game;
