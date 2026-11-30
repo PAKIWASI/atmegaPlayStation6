@@ -119,6 +119,7 @@ int main(void)
             // we are in a game, gotta play
             if (k == '#') { // if '#' pressed during a game: Pause
                 state = ST_PAUSE;
+                drawn_pause = false;
             } else {
                 if (k && g->input) {
                     // give the game the user input
