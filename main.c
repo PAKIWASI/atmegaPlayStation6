@@ -86,7 +86,7 @@ int main(void)
         if (state == ST_MENU) {
             draw_menu(sel);
             if (k == 'A') { // previous game
-                sel = (sel - 1) % GAME_COUNT;
+                sel = (sel - 1) % GAME_COUNT; // BUG: when i hit 'A' at initial state, it displays 256
             } else if (k == 'B') { // next game
                 sel = (sel + 1) % GAME_COUNT;
             } else if (k == '#') { // play the selected game
@@ -126,7 +126,6 @@ void draw_menu(u8 sel)
 {
     matrix_clear();
     u8 next = gfx_number(1, 1, sel + 1);
-    next = gfx_char(next, 1, ' ');
     gfx_text(next, 1, games[sel]->name);
 }
 
@@ -135,7 +134,7 @@ void draw_pause(void)
     matrix_clear();
     const char* text = "PAUSED";
     u8 size = strlen(text);
-    gfx_text(MATRIX_WIDTH / 2 - size, 1, text); // text in dead center
+    gfx_text((MATRIX_WIDTH / 2) - size, 1, text);
 }
 
 
