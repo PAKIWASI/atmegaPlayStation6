@@ -54,7 +54,12 @@ int main(void)
     // init each game with arena storage
     for (u8 i = 0; i < GAME_COUNT; i++) {
         games[i]->store = &a;
-        assert(games[i]->init && games[i]->input &&games[i]->update && games[i]->draw && "game does not implement the API");
+        if (!games[i]->init || !games[i]->input || !games[i]->update || !games[i]->draw) {
+            matrix_clear();
+            const char* text = "NO API";
+            gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
+            return -1;
+        }
     }
 
     STATE state     = ST_MENU; // start in menu
