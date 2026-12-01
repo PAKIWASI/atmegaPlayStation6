@@ -2,56 +2,26 @@
     2D Fighting Game.
     The Left-side fighter is Armaghan and right side fighter is Ahmed.
     Hitbox is a Rect of WIDTH x HEIGHT
-    Left Side controls: 147
-    Right Side controls: ABC
+    Left Side controls: 147   (1 = back, 4 = attack, 7 = forward)
+    Right Side controls: ABC  (A = back, B = attack, C = forward)
 */
 
+#include "collision.h"
 #include "common.h"
 #include "game.h"
 #include "gfx.h"
 #include "keypad.h"
 #include "matrix.h"
 
+#include <avr/pgmspace.h>
 #include <string.h>
 
 
-// Armaghan: left side fighter: heavy
-#define L_WIDTH        3
-#define L_HEIGHT       6
-#define L_HEALTH       12
-#define L_REACH        4  // how far an attack can reach
-#define L_DMG          2  // 2x damage for the big guy
-#define L_CHIP         1  // chip damage (when blocking)
-#define L_KNOCKBACK    2  // 2 pixel knockback
-#define L_WALK_EVERY   4  // ticks per pixel walked; lower = faster
-#define L_STARTUP      8  // attack ticks: arm pulled back, can't hit
-#define L_ACTIVE       3  // attack ticks: hitbox out
-#define L_RECOVERY     12 // attack ticks: can't act
-#define L_HITSTUN      14 // ticks locked out after being hit
-#define L_BACKSTEP     1  // pixels moved by a back tap
-#define L_BACKSTEP_LAG 8  // ticks stuck after a back tap
-#define L_START_X      ((MATRIX_WIDTH / 2) - (L_WIDTH / 2) - 4)
-
-// M Ahmed: right side figher: light
-#define R_WIDTH        3
-#define R_HEIGHT       5 // one pixel smaller
-#define R_HEALTH       10
-#define R_REACH        3
-#define R_DMG          1
-#define R_CHIP         0 // no chip damage
-#define R_KNOCKBACK    1
-#define R_WALK_EVERY   2
-#define R_STARTUP      3
-#define R_ACTIVE       2
-#define R_RECOVERY     5
-#define R_HITSTUN      8
-#define R_BACKSTEP     2
-#define R_BACKSTEP_LAG 5
-#define R_START_X      (MATRIX_WIDTH - L_START_X - R_WIDTH) // mirror of the left start
+// update() runs about 30 times per second. All tick counts in STATS assume this.
+#define TICK_MS 33
 
 // Back button held for <= this many ticks counts as a tap (step back);
-// longer is a block with no movement.
-// TODO: we have keypad_is_down()
+// longer is a block with no movement. 6 ticks is about 200 ms.
 #define TAP_TICKS 6
 
 /*
@@ -63,9 +33,9 @@ normal:                 block:                  attack:
     101     101             101     1 101           101         101
     101     101             101       101           101         101
 */
-static const u8 L_SPRITE[L_HEIGHT] PROGMEM = {0b010, 0b111, 0b010, 0b010, 0b101, 0b101};
+static const u8 L_SPRITE[6] PROGMEM = {0b010, 0b111, 0b010, 0b010, 0b101, 0b101};
 
-static const u8 R_SPRITE[R_HEIGHT] PROGMEM = {0b010, 0b111, 0b010, 0b101, 0b101};
+static const u8 R_SPRITE[5] PROGMEM = {0b010, 0b111, 0b010, 0b101, 0b101};
 
 // TODO: have the attack/block as seperate sprites that i can attach. seperate for left/rigth
 
@@ -79,13 +49,13 @@ typedef enum {
 
     // Short step away from the opponent, entered when the back button is
     // tapped and released quickly (held <= TAP_TICKS). The fighter moves
-    // *_BACKSTEP pixels, then is stuck here for *_BACKSTEP_LAG ticks with no
+    // `backstep` pixels, then is stuck here for `backstep_lag` ticks with no
     // input accepted. Can be hit during the lag, which is the cost of
     // retreating. Returns to ST_STAND when the timer runs out.
     ST_BACKWARD,
 
     // Back button is held. Starts the instant back is pressed, so blocking
-    // is never delayed. A hit here does only chip damage (*_CHIP) and a
+    // is never delayed. A hit here does only chip damage (`chip`) and a
     // small push, and the fighter stays in this state. When back is released,
     // a short hold (<= TAP_TICKS) goes to ST_BACKWARD, and a long hold goes
     // straight to ST_STAND with no movement. The attack button is ignored.
@@ -99,10 +69,11 @@ typedef enum {
     // goes to ST_HITSTUN. Returns to ST_STAND when recovery ends.
     ST_ATTACK,
 
-    // Just got hit while not blocking. Takes *_DMG, is knocked back by the
-    // attacker's *_KNOCKBACK, and loses all input for *_HITSTUN ticks. This is
-    // what makes landing a hit worth it, since the attacker gets time to act
-    // before the victim can. Returns to ST_STAND when the timer ends.
+    // Just got hit while not blocking. Takes the attacker's `dmg`, is knocked
+    // back by the attacker's `knockback`, and loses all input for the
+    // attacker's `hitstun` ticks. This is what makes landing a hit worth it,
+    // since the attacker gets time to act before the victim can. Returns to
+    // ST_STAND when the timer ends.
     ST_HITSTUN,
 
     // Health reached 0. Ignores all input and can't be hit. The game moves
@@ -110,44 +81,363 @@ typedef enum {
     ST_KO,
 } STATE;
 
+
+// Everything that differs between the two fighters. One table, one set of logic.
+// Attack-related numbers (reach, dmg, chip, knockback, hitstun) belong to the
+// ATTACKER: they describe what this fighter's hits do to the other one.
 typedef struct {
-    STATE state;
-    u8    x; // left edge of the body, in matrix columns
-    u8    hp;
-    u8    timer;      // ticks left in ATTACK / BACKWARD / HITSTUN
-    u8    phase_tick; // ticks elapsed in the current ATTACK (startup/active/recovery)
-    u8    back_held;  // ticks the back button has been held in BLOCK
-    bool  hit_landed; // set when the current swing has hit, so it can't hit twice
+    // Body width in pixels. Also the width of the hurtbox (the area that can be hit).
+    u8 width;
+
+    // Body height in pixels. The body always stands on the bottom row, so its
+    // top is at MATRIX_HEIGHT - height.
+    u8 height;
+
+    // Starting hit points. Each point of damage removes one.
+    u8 health;
+
+    // Which sprite row (0 = top) the arm is on. The attack hitbox is one pixel
+    // tall at this row, so a swing hits at the height the arm is drawn.
+    u8 arm_row;
+
+    // How many pixels past the front of the body the attack reaches.
+    u8 reach;
+
+    // Damage this fighter's hit does to an opponent who is not blocking.
+    u8 dmg;
+
+    // Damage this fighter's hit does to an opponent who IS blocking.
+    u8 chip;
+
+    // Pixels the opponent is pushed back when hit. A blocking opponent is
+    // pushed half this far (rounded down).
+    u8 knockback;
+
+    // Attack ticks before the hitbox appears (arm pulled back). The opponent
+    // can see this coming. Shorter = faster attack.
+    u8 startup;
+
+    // Attack ticks the hitbox is out. A swing can hit at most once.
+    u8 active;
+
+    // Attack ticks after the hitbox is gone where this fighter can't act.
+    // Longer = a missed swing is easier to punish.
+    u8 recovery;
+
+    // Ticks the opponent can't act after being hit by this fighter's attack.
+    u8 hitstun;
+
+    // Ticks per pixel while walking forward. Lower = faster. The first pixel
+    // happens right away, then one every `walk_every` ticks while held.
+    u8 walk_every;
+
+    // Pixels moved by a quick tap of the back button.
+    u8 backstep;
+
+    // Ticks this fighter is stuck (and can be hit) after a back tap.
+    u8 backstep_lag;
+
+    // Left edge of the body at the start of a round, in matrix columns.
+    // The two start values are mirror images of each other.
+    i8 start_x;
+
+    // Which way the fighter faces: +1 = right, -1 = left. "Forward" is toward
+    // the opponent, so it moves by +dir, "back" moves by -dir.
+    i8 dir;
+
+    // Sprite rows, one byte per row, stored in flash (PROGMEM). Width <= 8.
+    const u8* sprite;
+
+    // Keypad characters for this fighter's three buttons.
+    char key_back;
+    char key_atk;
+    char key_fwd;
+} Stats;
+
+enum { LEFT = 0, RIGHT = 1 };
+
+static const Stats STATS[2] = {
+    // Armaghan: left side fighter, heavy
+    [LEFT] =
+        {
+            // 3 wide
+            .width = 3,
+            // 6 tall: one pixel taller than the light fighter
+            .height = 6,
+            // 12 hit points: 6 light hits... no: 12 hits from Ahmed's 1 damage
+            .health = 12,
+            // arm is the second row of the sprite (0b111)
+            .arm_row = 1,
+            // long arm
+            .reach = 4,
+            // 2x damage for the big guy
+            .dmg = 2,
+            // chips a blocking opponent for 1
+            .chip = 1,
+            // big shove
+            .knockback = 2,
+            // slow wind-up (8 ticks, about 0.25 s)
+            .startup = 8,
+            // hitbox out for 3 ticks
+            .active = 3,
+            // long recovery (12 ticks): a missed swing is punishable
+            .recovery = 12,
+            // opponent stuck for 14 ticks after being hit
+            .hitstun = 14,
+            // one pixel every 4 ticks
+            .walk_every = 4,
+            // back tap moves 1 pixel
+            .backstep = 1,
+            // and leaves him stuck for 8 ticks
+            .backstep_lag = 8,
+            // mirror of the right fighter's 18
+            .start_x = 11,
+            // faces right
+            .dir    = +1,
+            .sprite = L_SPRITE,
+            // back / attack / forward
+            .key_back = '1',
+            .key_atk  = '4',
+            .key_fwd  = '7',
+        },
+
+    // Ahmed: right side fighter, light
+    [RIGHT] =
+        {
+            // 3 wide
+            .width = 3,
+            // 5 tall
+            .height = 5,
+            // 10 hit points
+            .health = 10,
+            // arm is the second row of the sprite (0b111)
+            .arm_row = 1,
+            // shorter arm than the heavy
+            .reach = 3,
+            // 1 damage per hit
+            .dmg = 1,
+            // no chip damage through a block
+            .chip = 0,
+            // small shove
+            .knockback = 1,
+            // fast wind-up (3 ticks, about 0.1 s)
+            .startup = 3,
+            // hitbox out for 2 ticks
+            .active = 2,
+            // short recovery (5 ticks)
+            .recovery = 5,
+            // opponent stuck for 8 ticks after being hit
+            .hitstun = 8,
+            // one pixel every 2 ticks: twice as fast as the heavy
+            .walk_every = 2,
+            // back tap moves 2 pixels
+            .backstep = 2,
+            // and leaves him stuck for 5 ticks
+            .backstep_lag = 5,
+            // mirror of the left fighter's 11 (32 - 11 - 3)
+            .start_x = 18,
+            // faces left
+            .dir    = -1,
+            .sprite = R_SPRITE,
+            // back / attack / forward
+            .key_back = 'A',
+            .key_atk  = 'B',
+            .key_fwd  = 'C',
+        },
+};
+
+typedef struct {
+    const Stats* s;
+    STATE        state;
+    i8           x;           // left edge of the body, in matrix columns (signed: no wraparound at walls)
+    i8           hp;          // signed so damage can't wrap below 0
+    u8           timer;       // ticks left in BACKWARD / HITSTUN
+    u8           phase_tick;  // ticks elapsed in the current ATTACK (startup/active/recovery)
+    u8           back_held;   // ticks the back button has been held in BLOCK
+    u8           walk_cnt;    // counts ticks while walking, to pace `walk_every`
+    bool         hit_landed;  // set when the current swing has hit, so it can't hit twice
+    bool         atk_pressed; // set by input(), consumed (and cleared) by update() each tick
 } Fighter;
 
 typedef struct {
-    Fighter armaghan; // left
-    Fighter ahmed;    // rigth
+    Fighter f[2]; // f[LEFT] = Armaghan (heavy), f[RIGHT] = Ahmed (light)
     bool    ko;
 } Kushti;
 
-static Kushti kushti = {0};
+static Kushti kushti;
 
 
 
-// TODO: first just display the sprites on screen and move them around
+// The area of the screen the fighter's body covers (what can be hit).
+static Rect body_rect(const Fighter* f)
+{
+    return (Rect){f->x, MATRIX_HEIGHT - f->s->height, f->s->width, f->s->height};
+}
+
+// The area a swing hits: one pixel tall at the arm row, `reach` wide,
+// starting at the front edge of the body.
+static Rect attack_rect(const Fighter* f)
+{
+    Rect b = body_rect(f);
+    i8   x = f->s->dir > 0 ? b.x + b.w : b.x - f->s->reach;
+    return (Rect){x, b.y + f->s->arm_row, f->s->reach, 1};
+}
+
+// Move dx pixels (sign = direction), one pixel at a time, stopping at walls
+// and at the other fighter.
+static void try_move(Fighter* me, const Fighter* foe, i8 dx)
+{
+    i8   step = dx > 0 ? 1 : -1;
+    i8   n    = dx > 0 ? dx : -dx;
+    Rect r    = body_rect(me);
+    Rect o    = body_rect(foe);
+
+    for (; n > 0; n--) {
+        r.x += step;
+        if (r.x < 0 || r.x + r.w > MATRIX_WIDTH) {
+            return;
+        }
+        if (aabb_overlap(r, o)) {
+            return;
+        }
+        me->x = r.x;
+    }
+}
+
+// Knockback: pushed away from the attacker, clamped to the screen.
+static void shove(Fighter* f, i8 px, i8 dir)
+{
+    i8 nx = f->x + dir * px;
+    i8 mx = MATRIX_WIDTH - f->s->width;
+    f->x  = nx < 0 ? 0 : (nx > mx ? mx : nx);
+}
+
+static bool hitbox_active(const Fighter* f)
+{
+    return f->state == ST_ATTACK && f->phase_tick >= f->s->startup && f->phase_tick < f->s->startup + f->s->active;
+}
+
+static bool attack_hits(const Fighter* a, const Fighter* d)
+{
+    if (!hitbox_active(a) || a->hit_landed || d->state == ST_KO) {
+        return false;
+    }
+    return aabb_overlap(attack_rect(a), body_rect(d));
+}
+
+static void apply_hit(Fighter* a, Fighter* d)
+{
+    const Stats* as = a->s;
+
+    a->hit_landed = true;
+
+    if (d->state == ST_BLOCK) {
+        d->hp -= as->chip;
+        shove(d, as->knockback / 2, as->dir);
+    } else {
+        d->hp -= as->dmg;
+        shove(d, as->knockback, as->dir);
+        d->state      = ST_HITSTUN;
+        d->timer      = as->hitstun;
+        d->phase_tick = 0; // cancels any swing in progress
+        d->back_held  = 0;
+        d->walk_cnt   = 0;
+    }
+
+    if (d->hp <= 0) {
+        d->hp    = 0;
+        d->state = ST_KO;
+    }
+}
+
+// One tick of one fighter: polls held keys, advances timers and state.
+static void fighter_step(Fighter* me, const Fighter* foe)
+{
+    const Stats* s    = me->s;
+    bool         back = keypad_is_down(s->key_back);
+    bool         fwd  = keypad_is_down(s->key_fwd);
+
+    switch (me->state) {
+    case ST_STAND:
+        if (back) {
+            me->state     = ST_BLOCK;
+            me->back_held = 1;
+            me->walk_cnt  = 0;
+        } else if (me->atk_pressed) {
+            me->state      = ST_ATTACK;
+            me->phase_tick = 0;
+            me->hit_landed = false;
+            me->walk_cnt   = 0;
+        } else if (fwd) {
+            // moves on the first tick, then every walk_every ticks while held
+            if (me->walk_cnt == 0) {
+                try_move(me, foe, s->dir);
+            }
+            if (++me->walk_cnt >= s->walk_every) {
+                me->walk_cnt = 0;
+            }
+        } else {
+            me->walk_cnt = 0;
+        }
+        break;
+
+    case ST_BLOCK:
+        if (back) {
+            if (me->back_held < 255) {
+                me->back_held++;
+            }
+        } else {
+            if (me->back_held <= TAP_TICKS) {
+                try_move(me, foe, -s->dir * s->backstep);
+                me->state = ST_BACKWARD;
+                me->timer = s->backstep_lag;
+            } else {
+                me->state = ST_STAND;
+            }
+            me->back_held = 0;
+        }
+        break;
+
+    case ST_BACKWARD:
+    case ST_HITSTUN:
+        if (me->timer > 0) {
+            me->timer--;
+        }
+        if (me->timer == 0) {
+            me->state = ST_STAND;
+        }
+        break;
+
+    case ST_ATTACK:
+        me->phase_tick++;
+        if (me->phase_tick >= s->startup + s->active + s->recovery) {
+            me->state = ST_STAND;
+        }
+        break;
+
+    case ST_KO:
+        break;
+    }
+}
 
 
 void Game_Fighter_init(Game* g)
 {
     memset(&kushti, 0, sizeof(Kushti));
 
-    kushti.armaghan.x     = L_START_X;
-    kushti.armaghan.hp    = L_HEALTH;
-    kushti.armaghan.state = ST_STAND;
+    for (u8 i = 0; i < 2; i++) {
+        Fighter* f = &kushti.f[i];
+        f->s       = &STATS[i];
+        f->x       = STATS[i].start_x;
+        f->hp      = STATS[i].health;
+        f->state   = ST_STAND;
+    }
 
-    kushti.ahmed.x     = R_START_X;
-    kushti.ahmed.hp    = R_HEALTH;
-    kushti.ahmed.state = ST_STAND;
-
-    g->tick_ms = 150;
+    g->tick_ms = TICK_MS;
 }
 
+// Key presses only (main.c calls this every loop; k is 0 when nothing was pressed).
+// Held keys (walk, block) are polled in update().
 void Game_Fighter_input(Game* g, char k)
 {
     // if game over, you can press 'C' to start again
@@ -159,50 +449,57 @@ void Game_Fighter_input(Game* g, char k)
         return;
     }
 
-
-    switch (k) {
-    // Left Controls
-    case '1': // back
-        // TODO: see if the key is still held
-        if (keypad_is_down('1')) {
-            kushti.armaghan.state = ST_BLOCK;
-        } else {
-            kushti.armaghan.state = ST_BACKWARD;
-            if (kushti.armaghan.x > 0) {
-                kushti.armaghan.x--;
-            }
+    for (u8 i = 0; i < 2; i++) {
+        if (k == kushti.f[i].s->key_atk) {
+            kushti.f[i].atk_pressed = true;
         }
-        break;
-    case '4': // attack
-        break;
-    case '7': // forward
-        // can't go through the opponent
-        if (kushti.armaghan.x + L_WIDTH < kushti.ahmed.x - 1) {
-            kushti.armaghan.x++;
-        }
-        break;
-        kushti.armaghan.state = ST_STAND;
-
-    // Right Controls
-    case 'A': // back
-        break;
-    case 'B': // attack
-        break;
-    case 'C': // forward
-        break;
     }
 }
 
 bool Game_Fighter_update(Game* g)
 {
+    (void)g;
+
+    if (kushti.ko) {
+        return true;
+    }
+
+    Fighter* l = &kushti.f[LEFT];
+    Fighter* r = &kushti.f[RIGHT];
+
+    fighter_step(l, r);
+    fighter_step(r, l);
+
+    // Work out both hits before applying either, so neither side wins ties.
+    // If both swings connect on the same tick, both fighters get hit (a trade).
+    bool l_hits = attack_hits(l, r);
+    bool r_hits = attack_hits(r, l);
+    if (l_hits) {
+        apply_hit(l, r);
+    }
+    if (r_hits) {
+        apply_hit(r, l);
+    }
+
+    l->atk_pressed = false;
+    r->atk_pressed = false;
+
+    kushti.ko = (l->state == ST_KO) || (r->state == ST_KO);
     return true;
 }
 
 void Game_Fighter_draw(const Game* g)
 {
+    (void)g;
     matrix_clear();
-    // draw left
-    gfx_sprite_P(kushti.armaghan.x, MATRIX_HEIGHT - L_HEIGHT, L_SPRITE, L_WIDTH, L_HEIGHT);
+
+    for (u8 i = 0; i < 2; i++) {
+        const Fighter* f = &kushti.f[i];
+        gfx_sprite_P(f->x, MATRIX_HEIGHT - f->s->height, f->s->sprite, f->s->width, f->s->height);
+    }
+
+    // TODO: attack / block / hitstun sprites by f->state (and phase_tick for startup vs active)
+    // TODO: health bars on row 0
 }
 
 Game game_kushti = {.name   = "KUSHTI",
