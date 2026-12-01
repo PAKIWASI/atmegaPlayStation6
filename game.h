@@ -17,14 +17,11 @@
 #ifndef GAME_H
 #define GAME_H
 
-#include "arena.h"
 #include "common.h"
 
 
 typedef struct Game {
     const char* name;  // up to 6 chars, shown in the menu
-    void*       state; // the internal state of the game
-    Arena*      store; // storage for internal state
     u16         tick_ms;
 
     // Note: need to configure g->arena before calling init

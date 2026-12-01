@@ -4,7 +4,6 @@
   In a game: # to pause/ play, D = back to menu
 */
 
-#include "arena.h"
 #include "common.h"
 #include "game.h"
 #include "gfx.h"
@@ -16,7 +15,6 @@
 #include <avr/io.h>
 // TODO: just for snprintf
 #include <stdio.h>
-
 
 
 static Game* const games[] = {
@@ -43,16 +41,10 @@ int main(void)
     matrix_init(BRIGHTNESS);
     keypad_init();
 
-    u8    STK_ARR[1024]; // 1KB from RAM
-    Arena a;
-    Arena_create(&a, STK_ARR, sizeof STK_ARR);
-
     sei(); // enable interrupts
 
     // initilize games
     for (u8 i = 0; i < GAME_COUNT; i++) {
-        // init each game with arena storage
-        games[i]->store = &a;
         // each game must implement the api
         if (!games[i]->init || !games[i]->input || !games[i]->update || !games[i]->draw) {
             matrix_clear();
@@ -88,7 +80,6 @@ int main(void)
         // common case: always go to the menu when D is pressed
         if (k == 'D') {
             keypad_flush();
-            Arena_clear(&a); // clear this game's data
             state = ST_MENU;
             sel   = 0;
             // redraw this
@@ -103,7 +94,6 @@ int main(void)
                 sel = (sel + 1) % GAME_COUNT;
             } else if (k == '#') { // play the selected game
                 g = games[sel];
-                Arena_clear(&a);
                 if (g->init(g)) { // only play if init succeeded
                     keypad_flush();
                     last_tick = now; // so the first update isn't instant
@@ -131,7 +121,6 @@ int main(void)
                     // apply the game's logic to update it's state
                     if (!g->update(g)) { // if false is returns, game exited
                         keypad_flush();
-                        Arena_clear(&a); // clear this game's data
                         state = ST_MENU; // back to menu
                     } else {             // dont call draw if update returned false
                         // draw the game on screen
@@ -145,7 +134,6 @@ int main(void)
     }
 
     // never reached
-    Arena_destroy(&a);
     return 0;
 }
 

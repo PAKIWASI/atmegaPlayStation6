@@ -4,10 +4,11 @@
   A ball, controlled by 2468, 5 stop, the walls bounce
 */
 
-#include "arena.h"
 #include "common.h"
 #include "game.h"
 #include "matrix.h"
+
+#include <string.h>
 
 
 typedef struct {
@@ -15,28 +16,20 @@ typedef struct {
     i8 dx, dy; // speed multiplier (negative reverses direction)
 } Game_Dot;
 
+static Game_Dot dot = {0};
+
 
 bool Game_Dot_init(Game* g)
 {
-    if (!g->store) {
-        return false; // no arena configured
-    }
-    if (!g->name) {
-        return false;
-    }
     // set game's state
-    g->state = Arena_alloc(g->store, sizeof(Game_Dot));
-    if (!g->state) {
-        return false;
-    }
+    memset(&dot, 0, sizeof(Game_Dot));
 
-    Game_Dot* dot = (Game_Dot*)g->state;
     // put dot in middle
-    dot->x = MATRIX_WIDTH / 2;
-    dot->y = MATRIX_HEIGHT / 2;
+    dot.x = MATRIX_WIDTH / 2;
+    dot.y = MATRIX_HEIGHT / 2;
     // stopped
-    dot->dx = 0;
-    dot->dy = 0;
+    dot.dx = 0;
+    dot.dy = 0;
     // 30 frames per second (1000ms) then 33.33 ms for one frame
     g->tick_ms = 33;
 
@@ -46,47 +39,43 @@ bool Game_Dot_init(Game* g)
 
 void Game_Dot_input(Game* g, char k)
 {
-    Game_Dot* dot = (Game_Dot*)g->state;
-
     switch (k) {
     case '2':
-        dot->dy = -1;
+        dot.dy = -1;
         break;
     case '8':
-        dot->dy = 1;
+        dot.dy = 1;
         break;
     case '4':
-        dot->dx = -1;
+        dot.dx = -1;
         break;
     case '6':
-        dot->dx = 1;
+        dot.dx = 1;
         break;
     case '5':
-        dot->dx = 0;
-        dot->dy = 0;
+        dot.dx = 0;
+        dot.dy = 0;
         break;
     }
 }
 
 bool Game_Dot_update(Game* g)
 {
-    Game_Dot* dot = (Game_Dot*)g->state;
-
     // Look at where the dot WOULD go. If that is off screen, reverse that
     // axis first, so the dot never leaves the screen and bounces off the edge.
     // Each axis is handled on its own, so hitting a side wall only flips dx.
-    i8 nx = dot->x + dot->dx;
+    i8 nx = dot.x + dot.dx;
     if (nx < 0 || nx >= MATRIX_WIDTH) {
-        dot->dx *= -1;
+        dot.dx *= -1;
     }
 
-    i8 ny = dot->y + dot->dy;
+    i8 ny = dot.y + dot.dy;
     if (ny < 0 || ny >= MATRIX_HEIGHT) {
-        dot->dy *= -1;
+        dot.dy *= -1;
     }
 
-    dot->x += dot->dx;
-    dot->y += dot->dy;
+    dot.x += dot.dx;
+    dot.y += dot.dy;
 
     return true;
 }
@@ -94,8 +83,7 @@ bool Game_Dot_update(Game* g)
 void Game_Dot_draw(const Game* g)
 {
     matrix_clear();
-    Game_Dot* dot = (Game_Dot*)g->state;
-    matrix_set(dot->x, dot->y, true);
+    matrix_set(dot.x, dot.y, true);
 }
 
 Game game_dot = {
