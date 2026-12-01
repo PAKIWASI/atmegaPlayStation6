@@ -495,8 +495,15 @@ void Game_Fighter_draw(const Game* g)
     (void)g;
     matrix_clear();
 
+    // health bars
+    gfx_hline(0, 0, kushti.f[0].hp, true);
+    gfx_hline(MATRIX_WIDTH - kushti.f[1].hp, 0, kushti.f[1].hp, true);
+
     for (u8 i = 0; i < 2; i++) {
         const Fighter* f = &kushti.f[i];
+
+        
+        // sprites
         gfx_sprite_P(f->x, MATRIX_HEIGHT - f->s->height, f->s->sprite, f->s->width, f->s->height);
     }
 
