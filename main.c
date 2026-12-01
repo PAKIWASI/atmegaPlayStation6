@@ -22,7 +22,7 @@ static Game* const games[] = {
     &game_snake,
     &game_kushti,
 };
-#define GAME_COUNT 2
+#define GAME_COUNT 3
 
 // game states
 typedef enum {
