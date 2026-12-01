@@ -94,11 +94,10 @@ int main(void)
                 sel = (sel + 1) % GAME_COUNT;
             } else if (k == '#') { // play the selected game
                 g = games[sel];
-                if (g->init(g)) { // only play if init succeeded
-                    keypad_flush();
-                    last_tick = now; // so the first update isn't instant
-                    state     = ST_PLAY;
-                }
+                g->init(g);
+                keypad_flush();
+                last_tick = now; // so the first update isn't instant
+                state     = ST_PLAY;
             }
         } else if (state == ST_PAUSE) {
             if (!drawn_pause) {
@@ -151,6 +150,3 @@ void draw_pause(void)
     const char* text = "PAUSED";
     gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
 }
-
-
-

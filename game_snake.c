@@ -91,7 +91,7 @@ static void eat_apple(u8 i)
     snk.num_apples--;
 }
 
-bool Game_Snake_init(Game* g)
+void Game_Snake_init(Game* g)
 {
     // init the snake struct
     memset(&snk, 0, sizeof(Game_Snake));
@@ -114,19 +114,15 @@ bool Game_Snake_init(Game* g)
     srand((unsigned)millis()); // unsigned is 16 bits on AVR
 
     snk.num_apples = 0;
-
-    return true;
 }
 
 void Game_Snake_input(Game* g, char k)
 {
-
     // if game over, you can press 'C' to start again
     if (snk.over) {
         if (k == 'C') {
-            if (g->init(g)) {
-                keypad_flush();
-            }
+            g->init(g);
+            keypad_flush();
         }
         return;
     }
@@ -272,7 +268,3 @@ Game game_snake = {.name   = "SNAKE",
                    .input  = Game_Snake_input,
                    .update = Game_Snake_update,
                    .draw   = Game_Snake_draw};
-
-
-
-

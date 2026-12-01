@@ -21,11 +21,10 @@
 
 
 typedef struct Game {
-    const char* name;  // up to 6 chars, shown in the menu
+    const char* name; // up to 6 chars, shown in the menu
     u16         tick_ms;
 
-    // Note: need to configure g->arena before calling init
-    bool (*init)(struct Game* g);
+    void (*init)(struct Game* g);
     void (*input)(struct Game* g, char k);
     bool (*update)(struct Game* g);
     void (*draw)(const struct Game* g);

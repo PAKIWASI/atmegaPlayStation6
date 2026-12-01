@@ -19,7 +19,7 @@ typedef struct {
 static Game_Dot dot = {0};
 
 
-bool Game_Dot_init(Game* g)
+void Game_Dot_init(Game* g)
 {
     // set game's state
     memset(&dot, 0, sizeof(Game_Dot));
@@ -34,7 +34,6 @@ bool Game_Dot_init(Game* g)
     g->tick_ms = 33;
 
     matrix_clear();
-    return true;
 }
 
 void Game_Dot_input(Game* g, char k)

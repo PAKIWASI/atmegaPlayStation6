@@ -2,9 +2,17 @@
     2D Fighting Game.
     The Left-side fighter is Armaghan and right side fighter is Ahmed.
     Hitbox is a Rect of WIDTH x HEIGHT
+    Left Side controls: 147
+    Right Side controls: ABC
 */
 
 #include "common.h"
+#include "game.h"
+#include "gfx.h"
+#include "keypad.h"
+#include "matrix.h"
+
+#include <string.h>
 
 
 // Armaghan: left side fighter: heavy
@@ -43,6 +51,7 @@
 
 // Back button held for <= this many ticks counts as a tap (step back);
 // longer is a block with no movement.
+// TODO: we have keypad_is_down()
 #define TAP_TICKS 6
 
 /*
@@ -57,6 +66,9 @@ normal:                 block:                  attack:
 static const u8 L_SPRITE[L_HEIGHT] PROGMEM = {0b010, 0b111, 0b010, 0b010, 0b101, 0b101};
 
 static const u8 R_SPRITE[R_HEIGHT] PROGMEM = {0b010, 0b111, 0b010, 0b101, 0b101};
+
+// TODO: have the attack/block as seperate sprites that i can attach. seperate for left/rigth
+
 
 typedef enum {
     // Idle on the ground. Also covers walking forward: holding the forward
@@ -98,19 +110,97 @@ typedef enum {
     ST_KO,
 } STATE;
 
-
 typedef struct {
+    STATE state;
     u8    x; // left edge of the body, in matrix columns
     u8    hp;
-    STATE state;
     u8    timer;      // ticks left in ATTACK / BACKWARD / HITSTUN
     u8    phase_tick; // ticks elapsed in the current ATTACK (startup/active/recovery)
-    bool  back_held;  // ticks the back button has been held in BLOCK
+    u8    back_held;  // ticks the back button has been held in BLOCK
     bool  hit_landed; // set when the current swing has hit, so it can't hit twice
 } Fighter;
 
+typedef struct {
+    Fighter armaghan; // left
+    Fighter ahmed;    // rigth
+    bool    ko;
+} Kushti;
 
-static Fighter armaghan = {0}; // left, heavy
-static Fighter ahmed    = {0}; // right, light
+static Kushti kushti = {0};
+
+
 
 // TODO: first just display the sprites on screen and move them around
+
+
+void Game_Fighter_init(Game* g)
+{
+    memset(&kushti, 0, sizeof(Kushti));
+
+    kushti.armaghan.x     = L_START_X;
+    kushti.armaghan.hp    = L_HEALTH;
+    kushti.armaghan.state = ST_STAND;
+
+    kushti.ahmed.x     = R_START_X;
+    kushti.ahmed.hp    = R_HEALTH;
+    kushti.ahmed.state = ST_STAND;
+
+    g->tick_ms = 150;
+}
+
+void Game_Fighter_input(Game* g, char k)
+{
+    // if game over, you can press 'C' to start again
+    if (kushti.ko) {
+        if (k == 'C') {
+            g->init(g);
+            keypad_flush();
+        }
+        return;
+    }
+
+
+    switch (k) {
+    // Left Controls
+    case '1': // back
+        // TODO: see if the key is still held
+        if (keypad_is_down('1')) {
+            kushti.armaghan.state = ST_BLOCK;
+        } else {
+            kushti.armaghan.state = ST_BACKWARD;
+            if (kushti.armaghan.x > 0) {
+                kushti.armaghan.x--;
+            }
+        }
+        break;
+    case '4': // attack
+        break;
+    case '7': // forward
+        // can't go through the opponent
+        if (kushti.armaghan.x + L_WIDTH < kushti.ahmed.x - 1) {
+            kushti.armaghan.x++;
+        }
+        break;
+        kushti.armaghan.state = ST_STAND;
+
+    // Right Controls
+    case 'A': // back
+        break;
+    case 'B': // attack
+        break;
+    case 'C': // forward
+        break;
+    }
+}
+
+bool Game_Fighter_update(Game* g) {}
+
+void Game_Fighter_draw(Game* g)
+{
+    matrix_clear();
+    // draw left
+    gfx_sprite_P(kushti.armaghan.x, MATRIX_HEIGHT - L_HEIGHT, L_SPRITE, L_WIDTH, L_HEIGHT);
+}
+
+
+
