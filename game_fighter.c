@@ -33,9 +33,11 @@ normal:                 block:                  attack:
     101     101             101     1 101           101         101
     101     101             101       101           101         101
 */
-static const u8 L_SPRITE[6] PROGMEM = {0b010, 0b111, 0b010, 0b010, 0b101, 0b101};
 
-static const u8 R_SPRITE[5] PROGMEM = {0b010, 0b111, 0b010, 0b101, 0b101};
+// gfx_sprite_P wants bit 7 = leftmost pixel, so a 3-wide row sits in the TOP 3 bits (unlike the font)
+static const u8 L_SPRITE[6] PROGMEM = {0b01000000, 0b11100000, 0b01000000, 0b01000000, 0b10100000, 0b10100000};
+
+static const u8 R_SPRITE[5] PROGMEM = {0b01000000, 0b11100000, 0b01000000, 0b10100000, 0b10100000};
 
 // TODO: have the attack/block as seperate sprites that i can attach. seperate for left/rigth
 
