@@ -1,3 +1,9 @@
+/*
+    Classic Snake game: Move using 2468, 5 to stop.
+    Eath the random spawning apples and grow.
+    Hitting the walls or your body results in GAME OVER.
+    Press C to play again or D to go back to the menu, # to pause.
+*/
 
 #include "arena.h"
 #include "common.h"
@@ -11,8 +17,8 @@
 #include <stdlib.h>
 
 
-#define MAX_SNAKE 32
-#define MAX_APPLE 4
+#define MAX_SNAKE 48
+#define MAX_APPLE 4 // how many apples can be on the screen at once
 
 
 // pos_x,pos_y contain the x,y cords of the snake's whole body
@@ -46,7 +52,6 @@ static void grow_snake(Game_Snake* snk)
 }
 
 
-// TODO: different sized apples
 static void spawn_apple(Game_Snake* snk)
 {
     u8 n = snk->num_apples;
@@ -84,9 +89,6 @@ static void eat_apple(Game_Snake* snk, u8 i)
     snk->apple_y[i] = snk->apple_y[n - 1];
     snk->num_apples--;
 }
-
-// TODO: draw score? maybe reserve one module for 2 digit score?
-
 
 bool Game_Snake_init(Game* g)
 {

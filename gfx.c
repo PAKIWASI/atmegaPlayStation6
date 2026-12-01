@@ -3,7 +3,8 @@
 #include "matrix.h"
 
 #include <avr/pgmspace.h>
-#include <stdlib.h>
+// TODO: just for snprintf
+#include <stdio.h>
 
 
 /*
@@ -154,11 +155,11 @@ u8 gfx_text(u8 x, u8 y, const char* s)
     return x;
 }
 
-// Converts a u16 to decimal text, then draws it. The buffer size is correct: the largest value, 65535, is 5 digits plus the terminating \0 = 6
+// Converts a u16 to decimal text, then draws it. 65535, is 5 digits plus the terminating \0 = 6
 u8 gfx_number(u8 x, u8 y, u16 n)
 {
     char buf[6];
-    utoa(n, buf, 10);
+    snprintf(buf, 6, "%hu", n); // WARN: changed to snprintf from utoa
     return gfx_text(x, y, buf);
 }
 

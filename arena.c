@@ -1,6 +1,7 @@
 #include "arena.h"
 #include "common.h"
 
+// TODO: just for NULL, memcpy and strlen
 #include <string.h>
 
 

@@ -8,8 +8,6 @@
 #define GFX_H
 
 #include "common.h"
-#include <stdint.h>
-
 
 #define FONT_W   3
 #define FONT_H   5

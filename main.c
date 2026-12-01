@@ -14,6 +14,7 @@
 
 #include <avr/interrupt.h>
 #include <avr/io.h>
+// TODO: just for snprintf
 #include <stdio.h>
 
 
@@ -162,3 +163,6 @@ void draw_pause(void)
     const char* text = "PAUSED";
     gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
 }
+
+
+

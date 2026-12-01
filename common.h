@@ -44,4 +44,8 @@ typedef uint32_t u32;
 #define BRIGHTNESS 2 // keep low on USB power: full brightness can pull over 1 A
 
 
+
+// TODO: if we ever run out of flash, we can stop using stdio.h and string.h and those functions manually
+
+
 #endif // COMMON_H
