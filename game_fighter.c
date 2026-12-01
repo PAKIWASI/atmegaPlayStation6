@@ -198,9 +198,9 @@ static const Stats STATS[2] = {
             .dir    = +1,
             .sprite = L_SPRITE,
             // back / attack / forward
-            .key_back = '1',
-            .key_atk  = '4',
-            .key_fwd  = '7',
+            .key_back = 'A',
+            .key_atk  = 'B',
+            .key_fwd  = 'C',
         },
 
     // Ahmed: right side fighter, light
@@ -242,9 +242,9 @@ static const Stats STATS[2] = {
             .dir    = -1,
             .sprite = R_SPRITE,
             // back / attack / forward
-            .key_back = 'A',
-            .key_atk  = 'B',
-            .key_fwd  = 'C',
+            .key_back = '1',
+            .key_atk  = '4',
+            .key_fwd  = '7',
         },
 };
 
