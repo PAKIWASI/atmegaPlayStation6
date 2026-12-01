@@ -20,6 +20,7 @@
 static Game* const games[] = {
     &game_dot,
     &game_snake,
+    &game_kushti,
 };
 #define GAME_COUNT 2
 
@@ -46,7 +47,7 @@ int main(void)
     // initilize games
     for (u8 i = 0; i < GAME_COUNT; i++) {
         // each game must implement the api
-        if (!games[i]->init || !games[i]->input || !games[i]->update || !games[i]->draw) {
+        if (!games[i]->name || !games[i]->init || !games[i]->input || !games[i]->update || !games[i]->draw) {
             matrix_clear();
             const char* text = "NO API";
             gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
@@ -150,3 +151,6 @@ void draw_pause(void)
     const char* text = "PAUSED";
     gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
 }
+
+
+

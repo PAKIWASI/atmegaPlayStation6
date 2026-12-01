@@ -193,14 +193,20 @@ void Game_Fighter_input(Game* g, char k)
     }
 }
 
-bool Game_Fighter_update(Game* g) {}
+bool Game_Fighter_update(Game* g)
+{
+    return true;
+}
 
-void Game_Fighter_draw(Game* g)
+void Game_Fighter_draw(const Game* g)
 {
     matrix_clear();
     // draw left
     gfx_sprite_P(kushti.armaghan.x, MATRIX_HEIGHT - L_HEIGHT, L_SPRITE, L_WIDTH, L_HEIGHT);
 }
 
-
-
+Game game_kushti = {.name   = "KUSHTI",
+                    .init   = Game_Fighter_init,
+                    .input  = Game_Fighter_input,
+                    .update = Game_Fighter_update,
+                    .draw   = Game_Fighter_draw};
