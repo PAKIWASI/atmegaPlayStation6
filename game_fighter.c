@@ -2,8 +2,8 @@
     2D Fighting Game.
     The Left-side fighter is Armaghan and right side fighter is Ahmed.
     Hitbox is a Rect of WIDTH x HEIGHT
-    Left Side controls: 147   (1 = back, 4 = attack, 7 = forward)
-    Right Side controls: ABC  (A = back, B = attack, C = forward)
+    Left Side controls: ABC  (A = back, B = attack, C = forward)
+    Right Side controls: 147   (1 = back, 4 = attack, 7 = forward)
 */
 
 #include "collision.h"
@@ -84,9 +84,7 @@ typedef enum {
 } STATE;
 
 
-// Everything that differs between the two fighters. One table, one set of logic.
-// Attack-related numbers (reach, dmg, chip, knockback, hitstun) belong to the
-// ATTACKER: they describe what this fighter's hits do to the other one.
+// Everything that differs between the two fighters
 typedef struct {
     // Body width in pixels. Also the width of the hurtbox (the area that can be hit).
     u8 width;
@@ -156,11 +154,9 @@ typedef struct {
     char key_fwd;
 } Stats;
 
-enum { LEFT = 0, RIGHT = 1 };
-
 static const Stats STATS[2] = {
     // Armaghan: left side fighter, heavy
-    [LEFT] =
+    [0] =
         {
             // 3 wide
             .width = 3,
@@ -168,7 +164,7 @@ static const Stats STATS[2] = {
             .height = 6,
             // 12 hit points: 6 light hits... no: 12 hits from Ahmed's 1 damage
             .health = 12,
-            // arm is the second row of the sprite (0b111)
+            // arm is the second row of the sprite
             .arm_row = 1,
             // long arm
             .reach = 4,
@@ -195,16 +191,15 @@ static const Stats STATS[2] = {
             // mirror of the right fighter's 18
             .start_x = 11,
             // faces right
-            .dir    = +1,
-            .sprite = L_SPRITE,
-            // back / attack / forward
-            .key_back = 'A',
-            .key_atk  = 'B',
-            .key_fwd  = 'C',
+            .dir      = 1,
+            .sprite   = L_SPRITE,
+            .key_back = 'A', // back
+            .key_atk  = 'B', // attack
+            .key_fwd  = 'C', // forward
         },
 
     // Ahmed: right side fighter, light
-    [RIGHT] =
+    [1] =
         {
             // 3 wide
             .width = 3,
@@ -239,19 +234,18 @@ static const Stats STATS[2] = {
             // mirror of the left fighter's 11 (32 - 11 - 3)
             .start_x = 18,
             // faces left
-            .dir    = -1,
-            .sprite = R_SPRITE,
-            // back / attack / forward
-            .key_back = '1',
-            .key_atk  = '4',
-            .key_fwd  = '7',
+            .dir      = -1,
+            .sprite   = R_SPRITE,
+            .key_back = '1', // back
+            .key_atk  = '4', // attack
+            .key_fwd  = '7', // forward
         },
 };
 
 typedef struct {
     const Stats* s;
     STATE        state;
-    i8           x;           // left edge of the body, in matrix columns (signed: no wraparound at walls)
+    i8           x;           // left edge of the body, in matrix columns
     i8           hp;          // signed so damage can't wrap below 0
     u8           timer;       // ticks left in BACKWARD / HITSTUN
     u8           phase_tick;  // ticks elapsed in the current ATTACK (startup/active/recovery)
@@ -262,7 +256,7 @@ typedef struct {
 } Fighter;
 
 typedef struct {
-    Fighter f[2]; // f[LEFT] = Armaghan (heavy), f[RIGHT] = Ahmed (light)
+    Fighter f[2]; // f[0] = Armaghan (left, heavy), f[1] = Ahmed (right, light)
     bool    ko;
 } Kushti;
 
@@ -270,8 +264,8 @@ static Kushti kushti;
 
 
 
-// The area of the screen the fighter's body covers (what can be hit).
-static Rect body_rect(const Fighter* f)
+// The area of the screen the fighter's body covers (what can be hit)
+static inline Rect body_rect(const Fighter* f)
 {
     return (Rect){f->x, MATRIX_HEIGHT - f->s->height, f->s->width, f->s->height};
 }
@@ -285,8 +279,8 @@ static Rect attack_rect(const Fighter* f)
     return (Rect){x, b.y + f->s->arm_row, f->s->reach, 1};
 }
 
-// Move dx pixels (sign = direction), one pixel at a time, stopping at walls
-// and at the other fighter.
+// Move dx pixels (sign = direction), one pixel at a time,
+// stopping at walls and at the other fighter.
 static void try_move(Fighter* me, const Fighter* foe, i8 dx)
 {
     i8   step = dx > 0 ? 1 : -1;
@@ -306,7 +300,7 @@ static void try_move(Fighter* me, const Fighter* foe, i8 dx)
     }
 }
 
-// Knockback: pushed away from the attacker, clamped to the screen.
+// Knockback: pushed away from the attacker, clamped to the screen
 static void shove(Fighter* f, i8 px, i8 dir)
 {
     i8 nx = f->x + dir * px;
@@ -314,12 +308,12 @@ static void shove(Fighter* f, i8 px, i8 dir)
     f->x  = nx < 0 ? 0 : (nx > mx ? mx : nx);
 }
 
-static bool hitbox_active(const Fighter* f)
+static inline bool hitbox_active(const Fighter* f)
 {
     return f->state == ST_ATTACK && f->phase_tick >= f->s->startup && f->phase_tick < f->s->startup + f->s->active;
 }
 
-static bool attack_hits(const Fighter* a, const Fighter* d)
+static inline bool attack_hits(const Fighter* a, const Fighter* d)
 {
     if (!hitbox_active(a) || a->hit_landed || d->state == ST_KO) {
         return false;
@@ -438,8 +432,6 @@ void Game_Fighter_init(Game* g)
     g->tick_ms = TICK_MS;
 }
 
-// Key presses only (main.c calls this every loop; k is 0 when nothing was pressed).
-// Held keys (walk, block) are polled in update().
 void Game_Fighter_input(Game* g, char k)
 {
     // if game over, you can press 'C' to start again
@@ -466,14 +458,14 @@ bool Game_Fighter_update(Game* g)
         return true;
     }
 
-    Fighter* l = &kushti.f[LEFT];
-    Fighter* r = &kushti.f[RIGHT];
+    Fighter* l = &kushti.f[0];
+    Fighter* r = &kushti.f[1];
 
     fighter_step(l, r);
     fighter_step(r, l);
 
     // Work out both hits before applying either, so neither side wins ties.
-    // If both swings connect on the same tick, both fighters get hit (a trade).
+    // If both swings connect on the same tick, both fighters get hit (a trade)
     bool l_hits = attack_hits(l, r);
     bool r_hits = attack_hits(r, l);
     if (l_hits) {
@@ -494,6 +486,11 @@ void Game_Fighter_draw(const Game* g)
 {
     (void)g;
     matrix_clear();
+    
+    // TODO: draw KO L/R WIN (8 chars)
+    if (kushti.ko) {
+        return;
+    }
 
     // health bars
     gfx_hline(0, 0, kushti.f[0].hp, true);
@@ -502,7 +499,6 @@ void Game_Fighter_draw(const Game* g)
     for (u8 i = 0; i < 2; i++) {
         const Fighter* f = &kushti.f[i];
 
-        
         // sprites
         gfx_sprite_P(f->x, MATRIX_HEIGHT - f->s->height, f->s->sprite, f->s->width, f->s->height);
     }
@@ -516,3 +512,6 @@ Game game_kushti = {.name   = "KUSHTI",
                     .input  = Game_Fighter_input,
                     .update = Game_Fighter_update,
                     .draw   = Game_Fighter_draw};
+
+
+
