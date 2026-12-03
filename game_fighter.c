@@ -17,11 +17,11 @@
 #include <string.h>
 
 
-// update() runs about 30 times per second. All tick counts in STATS assume this.
+// update() runs about 30 times per second. All tick counts in STATS assume this
 #define TICK_MS 33
 
-// Back button held for <= this many ticks counts as a tap (step back);
-// longer is a block with no movement. 6 ticks is about 200 ms.
+// Back button held for <= this many ticks counts as a tap (step back)
+// longer is a block with no movement. 6 ticks is about 200 ms
 #define TAP_TICKS 6
 
 /*
@@ -40,6 +40,7 @@ static const u8 L_SPRITE[6] PROGMEM = {0b01000000, 0b11100000, 0b01000000, 0b010
 static const u8 R_SPRITE[5] PROGMEM = {0b01000000, 0b11100000, 0b01000000, 0b10100000, 0b10100000};
 
 // TODO: have the attack/block as seperate sprites that i can attach. seperate for left/rigth
+// or do we "animate" the attack by just adding 1s each frame till reach
 
 
 typedef enum {
@@ -93,7 +94,7 @@ typedef struct {
     // top is at MATRIX_HEIGHT - height.
     u8 height;
 
-    // Starting hit points. Each point of damage removes one.
+    // Starting health points. Each point of damage removes one.
     u8 health;
 
     // Which sprite row (0 = top) the arm is on. The attack hitbox is one pixel
@@ -149,7 +150,7 @@ typedef struct {
     const u8* sprite;
 
     // Keypad characters for this fighter's three buttons.
-    char key_back;
+    char key_bck;
     char key_atk;
     char key_fwd;
 } Stats;
@@ -191,11 +192,11 @@ static const Stats STATS[2] = {
             // mirror of the right fighter's 18
             .start_x = 11,
             // faces right
-            .dir      = 1,
-            .sprite   = L_SPRITE,
-            .key_back = 'A', // back
-            .key_atk  = 'B', // attack
-            .key_fwd  = 'C', // forward
+            .dir     = 1,
+            .sprite  = L_SPRITE,
+            .key_bck = 'A', // back
+            .key_atk = 'B', // attack
+            .key_fwd = 'C', // forward
         },
 
     // Ahmed: right side fighter, light
@@ -234,11 +235,11 @@ static const Stats STATS[2] = {
             // mirror of the left fighter's 11 (32 - 11 - 3)
             .start_x = 18,
             // faces left
-            .dir      = -1,
-            .sprite   = R_SPRITE,
-            .key_back = '1', // back
-            .key_atk  = '4', // attack
-            .key_fwd  = '7', // forward
+            .dir     = -1,
+            .sprite  = R_SPRITE,
+            .key_bck = '1', // back
+            .key_atk = '4', // attack
+            .key_fwd = '7', // forward
         },
 };
 
@@ -246,18 +247,18 @@ typedef struct {
     const Stats* s;
     STATE        state;
     i8           x;           // left edge of the body, in matrix columns
-    i8           hp;          // signed so damage can't wrap below 0
-    u8           timer;       // ticks left in BACKWARD / HITSTUN
+    i8           hp;          // HP, going from the max hp down to 0
+    u8           timer;       // ticks left in BACKWARD / HITSTUN (no input accepted)
     u8           phase_tick;  // ticks elapsed in the current ATTACK (startup/active/recovery)
     u8           back_held;   // ticks the back button has been held in BLOCK
     u8           walk_cnt;    // counts ticks while walking, to pace `walk_every`
     bool         hit_landed;  // set when the current swing has hit, so it can't hit twice
-    bool         atk_pressed; // set by input(), consumed (and cleared) by update() each tick
+    bool         atk_pressed; // set by input(), consumed and cleared by update() each tick
 } Fighter;
 
 typedef struct {
     Fighter f[2]; // f[0] = Armaghan (left, heavy), f[1] = Ahmed (right, light)
-    bool    ko;
+    bool    ko;   // game over
 } Kushti;
 
 static Kushti kushti;
@@ -289,14 +290,14 @@ static void try_move(Fighter* me, const Fighter* foe, i8 dx)
     Rect o    = body_rect(foe);
 
     for (; n > 0; n--) {
-        r.x += step;
+        r.x += step; // simulate the step
         if (r.x < 0 || r.x + r.w > MATRIX_WIDTH) {
-            return;
+            return; // wall is in the way
         }
         if (aabb_overlap(r, o)) {
-            return;
+            return; // opponent is in the way
         }
-        me->x = r.x;
+        me->x = r.x; // actually take the step
     }
 }
 
@@ -350,7 +351,7 @@ static void apply_hit(Fighter* a, Fighter* d)
 static void fighter_step(Fighter* me, const Fighter* foe)
 {
     const Stats* s    = me->s;
-    bool         back = keypad_is_down(s->key_back);
+    bool         back = keypad_is_down(s->key_bck);
     bool         fwd  = keypad_is_down(s->key_fwd);
 
     switch (me->state) {
@@ -486,7 +487,7 @@ void Game_Fighter_draw(const Game* g)
 {
     (void)g;
     matrix_clear();
-    
+
     // TODO: draw KO L/R WIN (8 chars)
     if (kushti.ko) {
         return;
@@ -512,6 +513,3 @@ Game game_kushti = {.name   = "KUSHTI",
                     .input  = Game_Fighter_input,
                     .update = Game_Fighter_update,
                     .draw   = Game_Fighter_draw};
-
-
-
