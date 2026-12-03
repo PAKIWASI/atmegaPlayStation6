@@ -14,6 +14,7 @@
 #include "matrix.h"
 
 #include <avr/pgmspace.h>
+#include <stdio.h>
 #include <string.h>
 
 
@@ -251,7 +252,7 @@ typedef struct {
     u8           timer;       // ticks left in BACKWARD / HITSTUN (no input accepted)
     u8           phase_tick;  // ticks elapsed in the current ATTACK (startup/active/recovery)
     u8           back_held;   // ticks the back button has been held in BLOCK
-    u8           walk_cnt;    // counts ticks while walking, to pace `walk_every`
+    u8           walk_cnt;    // counts ticks while walking, to pace `walk_every` (goes from 0 to walk_every ticks)
     bool         hit_landed;  // set when the current swing has hit, so it can't hit twice
     bool         atk_pressed; // set by input(), consumed and cleared by update() each tick
 } Fighter;
@@ -309,11 +310,13 @@ static void shove(Fighter* f, i8 px, i8 dir)
     f->x  = nx < 0 ? 0 : (nx > mx ? mx : nx);
 }
 
+// can `f` legally do an attack?
 static inline bool hitbox_active(const Fighter* f)
 {
     return f->state == ST_ATTACK && f->phase_tick >= f->s->startup && f->phase_tick < f->s->startup + f->s->active;
 }
 
+// see if the attack of `a` hit 'd'
 static inline bool attack_hits(const Fighter* a, const Fighter* d)
 {
     if (!hitbox_active(a) || a->hit_landed || d->state == ST_KO) {
@@ -322,16 +325,18 @@ static inline bool attack_hits(const Fighter* a, const Fighter* d)
     return aabb_overlap(attack_rect(a), body_rect(d));
 }
 
+// apply the attack of `a` to `d`
 static void apply_hit(Fighter* a, Fighter* d)
 {
     const Stats* as = a->s;
 
     a->hit_landed = true;
 
+    // opp was blocking: chip damage and knockback
     if (d->state == ST_BLOCK) {
         d->hp -= as->chip;
         shove(d, as->knockback / 2, as->dir);
-    } else {
+    } else { // opp was not blocking, full damage, knockback and hitstun
         d->hp -= as->dmg;
         shove(d, as->knockback, as->dir);
         d->state      = ST_HITSTUN;
@@ -350,46 +355,47 @@ static void apply_hit(Fighter* a, Fighter* d)
 // One tick of one fighter: polls held keys, advances timers and state.
 static void fighter_step(Fighter* me, const Fighter* foe)
 {
-    const Stats* s    = me->s;
-    bool         back = keypad_is_down(s->key_bck);
-    bool         fwd  = keypad_is_down(s->key_fwd);
+    const Stats* s   = me->s;
+    bool         bck = keypad_is_down(s->key_bck);
+    bool         fwd = keypad_is_down(s->key_fwd);
 
     switch (me->state) {
     case ST_STAND:
-        if (back) {
+        if (bck) {
             me->state     = ST_BLOCK;
             me->back_held = 1;
-            me->walk_cnt  = 0;
+            me->walk_cnt  = 0; // reset walk tick
         } else if (me->atk_pressed) {
             me->state      = ST_ATTACK;
-            me->phase_tick = 0;
+            me->phase_tick = 0; // start swing
             me->hit_landed = false;
-            me->walk_cnt   = 0;
+            me->walk_cnt   = 0; // reset walk tick
         } else if (fwd) {
             // moves on the first tick, then every walk_every ticks while held
             if (me->walk_cnt == 0) {
                 try_move(me, foe, s->dir);
             }
-            if (++me->walk_cnt >= s->walk_every) {
+            if (++me->walk_cnt >= s->walk_every) { // reached walk_every ticks
                 me->walk_cnt = 0;
             }
         } else {
-            me->walk_cnt = 0;
+            me->walk_cnt = 0; // no forward press, reset walk tick
         }
         break;
 
     case ST_BLOCK:
-        if (back) {
-            if (me->back_held < 255) {
+        if (bck) {
+            if (me->back_held < 255) { // block timer
                 me->back_held++;
             }
         } else {
+            // we held back for less than TAP_TICKS, it's a backstep
             if (me->back_held <= TAP_TICKS) {
-                try_move(me, foe, -s->dir * s->backstep);
+                try_move(me, foe, -1 * s->dir * s->backstep); // -1 as we go in opposite dir of forward
                 me->state = ST_BACKWARD;
-                me->timer = s->backstep_lag;
+                me->timer = s->backstep_lag; // backstep penalty
             } else {
-                me->state = ST_STAND;
+                me->state = ST_STAND; // reached block limit, go to stand
             }
             me->back_held = 0;
         }
@@ -397,18 +403,18 @@ static void fighter_step(Fighter* me, const Fighter* foe)
 
     case ST_BACKWARD:
     case ST_HITSTUN:
-        if (me->timer > 0) {
+        if (me->timer > 0) { // can't attack for `timer` ticks
             me->timer--;
         }
-        if (me->timer == 0) {
+        if (me->timer == 0) { // paid the penalty, go back to stand
             me->state = ST_STAND;
         }
         break;
 
     case ST_ATTACK:
-        me->phase_tick++;
+        me->phase_tick++; // advance the attack
         if (me->phase_tick >= s->startup + s->active + s->recovery) {
-            me->state = ST_STAND;
+            me->state = ST_STAND; // we did the whole attack: startup,active and recovery
         }
         break;
 
@@ -444,6 +450,8 @@ void Game_Fighter_input(Game* g, char k)
         return;
     }
 
+    // input just looks for the attack button
+
     for (u8 i = 0; i < 2; i++) {
         if (k == kushti.f[i].s->key_atk) {
             kushti.f[i].atk_pressed = true;
@@ -462,6 +470,7 @@ bool Game_Fighter_update(Game* g)
     Fighter* l = &kushti.f[0];
     Fighter* r = &kushti.f[1];
 
+    // advance state
     fighter_step(l, r);
     fighter_step(r, l);
 
@@ -490,6 +499,10 @@ void Game_Fighter_draw(const Game* g)
 
     // TODO: draw KO L/R WIN (8 chars)
     if (kushti.ko) {
+        char winner = (kushti.f[0].state == ST_KO) ? 'L' : 'R';
+        char text[16] = {0};
+        snprintf(text, 16, "WINNER %c", winner);
+        gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
         return;
     }
 
@@ -505,7 +518,6 @@ void Game_Fighter_draw(const Game* g)
     }
 
     // TODO: attack / block / hitstun sprites by f->state (and phase_tick for startup vs active)
-    // TODO: health bars on row 0
 }
 
 Game game_kushti = {.name   = "KUSHTI",
