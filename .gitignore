@@ -1,9 +1,11 @@
 
 Debug/
 
-AVR_MATRIX_GUIDE.md
+INSTALL.md
 
 *.xml
 
 *.cproj
 
+*.elf
+*.hex

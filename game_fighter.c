@@ -14,7 +14,6 @@
 #include "matrix.h"
 
 #include <avr/pgmspace.h>
-#include <stdio.h>
 #include <string.h>
 
 
@@ -33,15 +32,15 @@ normal:                 block:                  attack:
     010     010             010 1   1 010           010         010
     101     101             101     1 101           101         101
     101     101             101       101           101         101
+
+Block and attack are drawn on top of the normal sprite in draw().
+The attack arm is drawn from attack_rect(), so what you see is exactly what hits.
 */
 
 // gfx_sprite_P wants bit 7 = leftmost pixel, so a 3-wide row sits in the TOP 3 bits (unlike the font)
 static const u8 L_SPRITE[6] PROGMEM = {0b01000000, 0b11100000, 0b01000000, 0b01000000, 0b10100000, 0b10100000};
 
 static const u8 R_SPRITE[5] PROGMEM = {0b01000000, 0b11100000, 0b01000000, 0b10100000, 0b10100000};
-
-// TODO: have the attack/block as seperate sprites that i can attach. seperate for left/rigth
-// or do we "animate" the attack by just adding 1s each frame till reach
 
 
 typedef enum {
@@ -127,6 +126,7 @@ typedef struct {
     u8 recovery;
 
     // Ticks the opponent can't act after being hit by this fighter's attack.
+    // Must be > (active - 1) + recovery. The margin over that is the hit advantage.
     u8 hitstun;
 
     // Ticks per pixel while walking forward. Lower = faster. The first pixel
@@ -164,7 +164,7 @@ static const Stats STATS[2] = {
             .width = 3,
             // 6 tall: one pixel taller than the light fighter
             .height = 6,
-            // 12 hit points: 6 light hits... no: 12 hits from Ahmed's 1 damage
+            // 12 hits from Ahmed's 1 damage
             .health = 12,
             // arm is the second row of the sprite
             .arm_row = 1,
@@ -182,8 +182,8 @@ static const Stats STATS[2] = {
             .active = 3,
             // long recovery (12 ticks): a missed swing is punishable
             .recovery = 12,
-            // opponent stuck for 14 ticks after being hit
-            .hitstun = 14,
+            // 2 + 12 = 14 ticks left after the hit, so 17 = +2 on hit
+            .hitstun = 17,
             // one pixel every 4 ticks
             .walk_every = 4,
             // back tap moves 1 pixel
@@ -225,7 +225,7 @@ static const Stats STATS[2] = {
             .active = 2,
             // short recovery (5 ticks)
             .recovery = 5,
-            // opponent stuck for 8 ticks after being hit
+            // 1 + 5 = 6 ticks left after the hit, so 8 = +2 on hit
             .hitstun = 8,
             // one pixel every 2 ticks: twice as fast as the heavy
             .walk_every = 2,
@@ -310,7 +310,7 @@ static void shove(Fighter* f, i8 px, i8 dir)
     f->x  = nx < 0 ? 0 : (nx > mx ? mx : nx);
 }
 
-// can `f` legally do an attack?
+// is the attack hitbox of `f` out this tick? (active phase of a swing)
 static inline bool hitbox_active(const Fighter* f)
 {
     return f->state == ST_ATTACK && f->phase_tick >= f->s->startup && f->phase_tick < f->s->startup + f->s->active;
@@ -423,6 +423,14 @@ static void fighter_step(Fighter* me, const Fighter* foe)
     }
 }
 
+// one pixel, skipped if off-screen (block guard and arm can poke past the walls)
+static void px(i8 x, i8 y)
+{
+    if (x >= 0 && x < MATRIX_WIDTH) {
+        gfx_hline(x, y, 1, true);
+    }
+}
+
 
 void Game_Fighter_init(Game* g)
 {
@@ -497,11 +505,11 @@ void Game_Fighter_draw(const Game* g)
     (void)g;
     matrix_clear();
 
-    // TODO: draw KO L/R WIN (8 chars)
     if (kushti.ko) {
-        char winner = (kushti.f[0].state == ST_KO) ? 'L' : 'R';
-        char text[16] = {0};
-        snprintf(text, 16, "WINNER %c", winner);
+        // the fighter who is KO lost. a trade can KO both on the same tick
+        bool        l_ko = kushti.f[0].state == ST_KO;
+        bool        r_ko = kushti.f[1].state == ST_KO;
+        const char* text = (l_ko && r_ko) ? "DRAW" : (l_ko ? "WINNER R" : "WINNER L");
         gfx_text((MATRIX_WIDTH - gfx_text_width(text)) / 2, 1, text);
         return;
     }
@@ -511,13 +519,37 @@ void Game_Fighter_draw(const Game* g)
     gfx_hline(MATRIX_WIDTH - kushti.f[1].hp, 0, kushti.f[1].hp, true);
 
     for (u8 i = 0; i < 2; i++) {
-        const Fighter* f = &kushti.f[i];
+        const Fighter* f   = &kushti.f[i];
+        const Stats*   s   = f->s;
+        Rect           b   = body_rect(f);
+        i8             arm = b.y + s->arm_row;
+        i8             fx  = s->dir > 0 ? b.x + b.w : b.x - 1; // first column in front of the body
 
-        // sprites
-        gfx_sprite_P(f->x, MATRIX_HEIGHT - f->s->height, f->s->sprite, f->s->width, f->s->height);
+        // blink while in hitstun
+        if (f->state == ST_HITSTUN && (f->timer & 2)) {
+            continue;
+        }
+
+        // body
+        gfx_sprite_P(b.x, b.y, s->sprite, s->width, s->height);
+
+        if (hitbox_active(f)) {
+            // arm out: exactly the hitbox
+            Rect a = attack_rect(f);
+            for (i8 x = a.x; x < a.x + a.w; x++) {
+                px(x, a.y);
+            }
+        } else if (f->state == ST_ATTACK && f->phase_tick < s->startup) {
+            // wind-up: arm pulled back one pixel behind the body
+            px(s->dir > 0 ? b.x - 1 : b.x + b.w, arm);
+        } else if (f->state == ST_BLOCK) {
+            // guard: arm out one pixel, then a 3 tall shield one pixel further
+            px(fx, arm);
+            for (i8 y = arm; y < arm + 3; y++) {
+                px(fx + s->dir, y);
+            }
+        }
     }
-
-    // TODO: attack / block / hitstun sprites by f->state (and phase_tick for startup vs active)
 }
 
 Game game_kushti = {.name   = "KUSHTI",
