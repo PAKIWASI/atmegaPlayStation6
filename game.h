@@ -36,7 +36,6 @@ extern Game game_dot;
 extern Game game_snake;
 extern Game game_kushti;
 extern Game game_flappy;
-extern Game game_asteroids;
 
 
 
