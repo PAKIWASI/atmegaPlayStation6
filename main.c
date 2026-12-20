@@ -22,9 +22,9 @@ static Game* const games[] = {
     &game_snake,
     &game_kushti,
     &game_flappy,
-    &game_asteroids
+    &game_asteroids,
 };
-#define GAME_COUNT 3
+#define GAME_COUNT 5
 
 // game states
 typedef enum {
@@ -34,8 +34,8 @@ typedef enum {
 } STATE;
 
 
-void draw_menu(u8 sel);
-void draw_pause(void);
+static void draw_menu(u8 sel);
+static void draw_pause(void);
 
 
 int main(void)

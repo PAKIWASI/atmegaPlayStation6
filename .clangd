@@ -1,6 +1,7 @@
 CompileFlags:
   CompilationDatabase: build/
   Add:
+    - -I/usr/lib/avr/include
     - -Wconversion
     - -Wsign-conversion
     - -Wstrict-prototypes
