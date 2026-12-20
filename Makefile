@@ -19,4 +19,4 @@ flash: game.hex
 clean:
 	rm -f game.elf game.hex
 
-.PHONY: all flash clean
+.PHONY: flash clean
