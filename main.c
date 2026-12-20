@@ -21,6 +21,8 @@ static Game* const games[] = {
     &game_dot,
     &game_snake,
     &game_kushti,
+    &game_flappy,
+    &game_asteroids
 };
 #define GAME_COUNT 3
 
