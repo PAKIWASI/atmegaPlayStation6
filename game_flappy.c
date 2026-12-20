@@ -22,8 +22,8 @@
 #include <string.h>
 
 
-// update() runs about 30 times per second
-#define TICK_MS 33
+// update() runs 25 times per second
+#define TICK_MS 40
 
 #define MAX_PIPES  8  // max number of pipes on the screen
 #define PIPE_W     2  // every pipe is this wide
@@ -35,23 +35,24 @@
 
 // The pipes step once every `pipe_every` ticks, lower = faster.
 // It starts at PIPE_EVERY_START and drops by one every SPEEDUP_SCORE points, down to PIPE_EVERY_MIN
-#define PIPE_EVERY_START 5
-#define PIPE_EVERY_MIN   3
-#define SPEEDUP_SCORE    5
+#define PIPE_EVERY_START 6
+#define PIPE_EVERY_MIN   4
+#define SPEEDUP_SCORE    6
 
 #define BIRD_POS_X 10
-#define BIRD_W     3
-#define BIRD_H     2
+#define BIRD_W     2
+#define BIRD_H     1
 
 // The bird's y and vy are fixed point: 1 pixel = 16 units. The screen is only 8 pixels tall,
 // whole pixels would make the bird jump around, this lets gravity be a small smooth number
 #define FP_SHIFT 4
-// lowest y the bird can have: standing on the bottom row. Going below it means hitting the floor
+// lowest y the bird can have: sitting on the bottom row. Going past it (+ grace) means hitting the floor
 #define FLOOR_Y      ((MATRIX_HEIGHT - BIRD_H) << FP_SHIFT)
 #define START_Y      (((MATRIX_HEIGHT - BIRD_H) / 2) << FP_SHIFT)
-#define MAX_FALL     24 // fastest the bird can fall, in units per tick
-#define GRAVITY      2
-#define JUMP_IMPULSE 9
+#define MAX_FALL     16 // fastest the bird can fall, in units per tick
+#define GRAVITY      1
+#define JUMP_IMPULSE 7
+#define HIT_MARGIN   6  // subpixel grace (6/16 px) when grazing pipe edges or the floor
 
 
 typedef enum {
@@ -66,7 +67,6 @@ typedef struct {
     bool scored; // set once the bird got past it, so it only counts once
 } Pipe;
 
-// TODO: angle for bird rotation?
 typedef struct {
     i16   y;            // vertical position on screen, fixed point. x never changes.
     i16   vy;           // vertical velocity, fixed point. negative is up
@@ -86,12 +86,11 @@ static Flappy flp;
 
 
 /*
-    Going for something that looks like a plane, or a boat or something
-        010
-        111
-    gfx_sprite_P wants bit 7 = leftmost pixel, so a 3 wide row sits in the TOP 3 bits (unlike the font)
+    2-dot horizontal bird:
+        11
+    gfx_sprite_P wants bit 7 = leftmost pixel, so a 2-wide row sits in the top 2 bits
 */
-static const u8 SPRITE[2] PROGMEM = {0b01000000, 0b11100000};
+static const u8 SPRITE[1] PROGMEM = {0b11000000};
 
 
 // add a pipe with its left edge at column x. Also picks the opening and how far away the next pipe will be
@@ -122,17 +121,18 @@ static inline Rect pipe_bottom(const Pipe* p)
     return (Rect){p->x, y, PIPE_W, MATRIX_HEIGHT - y};
 }
 
-// The area of the screen the bird covers
-static inline Rect bird_rect(void)
-{
-    return (Rect){BIRD_POS_X, flp.y >> FP_SHIFT, BIRD_W, BIRD_H};
-}
-
 static bool bird_hits_pipe(void)
 {
-    Rect b = bird_rect();
+    // Check only the trailing dot horizontally (lets the nose lightly graze a pipe face)
+    // and inset vertically by HIT_MARGIN subpixels so barely clipping an opening edge is forgiven
+    i8   y_top = (i8)((flp.y + HIT_MARGIN) >> FP_SHIFT);
+    i8   y_bot = (i8)((flp.y > HIT_MARGIN ? flp.y - HIT_MARGIN : 0) >> FP_SHIFT);
+    Rect b_top = {BIRD_POS_X, y_top, 1, BIRD_H};
+    Rect b_bot = {BIRD_POS_X, y_bot, 1, BIRD_H};
+
     for (u8 i = 0; i < flp.num_pipes; i++) {
-        if (aabb_overlap(b, pipe_top(&flp.pipes[i])) || aabb_overlap(b, pipe_bottom(&flp.pipes[i]))) {
+        if (aabb_overlap(b_top, pipe_top(&flp.pipes[i])) ||
+            aabb_overlap(b_bot, pipe_bottom(&flp.pipes[i]))) {
             return true;
         }
     }
@@ -234,8 +234,8 @@ bool Game_Flappy_update(Game* g)
         flp.y  = 0;
         flp.vy = 0;
     }
-    // floor: dead
-    if (flp.y > FLOOR_Y) {
+    // floor: dead after passing the grace margin
+    if (flp.y > FLOOR_Y + HIT_MARGIN) {
         flp.y     = FLOOR_Y;
         flp.state = ST_GAMEOVER;
         return true;
